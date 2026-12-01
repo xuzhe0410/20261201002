@@ -1,0 +1,2874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRS 销售报表系统</title>
+<style>
+:root{
+  --bg:#f4f6fa; --panel:#ffffff; --line:#e6e9f0; --text:#1f2937; --muted:#6b7280;
+  --primary:#2563eb; --primary-soft:#eff6ff; --green:#059669; --red:#dc2626;
+  --amber:#d97706; --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+.app{display:flex;min-height:100vh}
+.sidebar{width:220px;background:#111827;color:#d1d5db;flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:22px 20px;border-bottom:1px solid #1f2937}
+.brand h1{font-size:16px;color:#fff;font-weight:600;letter-spacing:.5px}
+.brand p{font-size:11px;color:#6b7280;margin-top:4px}
+.quick-nav{padding:10px 12px;border-bottom:1px solid #1f2937}
+.quick-nav label{display:block;font-size:10px;color:#6b7280;margin-bottom:5px;letter-spacing:.5px}
+.quick-nav select{width:100%;background:#1f2937;color:#e5e7eb;border:1px solid #374151;border-radius:6px;padding:7px 9px;font-size:12px;outline:none;cursor:pointer}
+.quick-nav select:focus{border-color:var(--primary)}
+.nav{padding:12px 10px;flex:1;overflow-y:auto;overflow-x:hidden}
+.nav::-webkit-scrollbar{width:6px}
+.nav::-webkit-scrollbar-thumb{background:#374151;border-radius:3px}
+.nav::-webkit-scrollbar-thumb:hover{background:#4b5563}
+.nav::-webkit-scrollbar-track{background:transparent}
+.nav a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;color:#9ca3af;text-decoration:none;font-size:13px;margin-bottom:3px;cursor:pointer;transition:.15s}
+.nav a:hover{background:#1f2937;color:#fff}
+.nav a.active{background:var(--primary);color:#fff}
+.nav a .ico{width:18px;text-align:center;font-size:15px}
+.nav-group{margin-bottom:3px}
+.nav-parent{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;color:#9ca3af;font-size:13px;cursor:pointer;transition:.15s;user-select:none}
+.nav-parent:hover{background:#1f2937;color:#fff}
+.nav-parent.has-active{background:#1f2937;color:#fff}
+.nav-parent .caret{margin-left:auto;font-size:12px;transition:transform .2s}
+.nav-parent.collapsed .caret{transform:rotate(-90deg)}
+.nav-sub{overflow:hidden}
+.nav-sub.collapsed{display:none}
+.nav-sub a{padding-left:40px;font-size:12px}
+.side-foot{padding:14px 20px;border-top:1px solid #1f2937;font-size:11px;color:#6b7280}
+.main{flex:1;min-width:0}
+.topbar{background:var(--panel);border-bottom:1px solid var(--line);padding:16px 28px;display:flex;justify-content:space-between;align-items:center}
+.topbar h2{font-size:18px;font-weight:600}
+.topbar .meta{font-size:12px;color:var(--muted)}
+.content{padding:24px 28px;max-width:1500px}
+.page{display:none}
+.page.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:var(--shadow)}
+.card .label{font-size:12px;color:var(--muted);margin-bottom:8px}
+.card .value{font-size:24px;font-weight:650;letter-spacing:-.5px}
+.card .sub{font-size:11px;color:var(--muted);margin-top:6px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.panel-head{padding:15px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.panel-head h3{font-size:15px;font-weight:600}
+.panel-body{padding:18px 20px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;color:var(--muted)}
+input,select,textarea,button{font-family:inherit;font-size:13px}
+input[type=text],input[type=date],input[type=search],select,textarea{border:1px solid #d1d5db;border-radius:6px;padding:8px 10px;background:#fff;color:var(--text);outline:none;min-width:130px}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.btn{background:var(--primary);color:#fff;border:none;border-radius:6px;padding:9px 15px;cursor:pointer;font-weight:500;transition:.15s}
+.btn:hover{background:#1d4ed8}
+.btn.ghost{background:#fff;color:var(--text);border:1px solid #d1d5db}
+.btn.ghost:hover{background:#f9fafb}
+.btn.sm{padding:6px 10px;font-size:12px}
+.btn.danger{background:var(--red)}
+.btn.danger:hover{background:#b91c1c}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#f9fafb;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.3px;position:sticky;top:0}
+tr:hover td{background:#f8fafc}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.tag.blue{background:var(--primary-soft);color:var(--primary)}
+.tag.red{background:#fef2f2;color:var(--red)}
+.tag.green{background:#ecfdf5;color:var(--green)}
+.tag.amber{background:#fffbeb;color:var(--amber)}
+.tag.gray{background:#f3f4f6;color:var(--muted)}
+.table-wrap{overflow:auto;max-height:600px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.note{background:var(--primary-soft);border:1px solid #dbeafe;color:#1e40af;padding:12px 16px;border-radius:8px;font-size:12px;margin-bottom:16px}
+.note.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.chart{width:100%;height:260px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.pager{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.pager button{margin-left:5px}
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-mask.show{display:flex}
+.modal{background:#fff;border-radius:12px;width:min(900px,100%);max-height:88vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,.2)}
+.modal-head{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{font-size:16px}
+.modal-body{padding:20px 22px}
+.close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.kv div{background:#f9fafb;border-radius:6px;padding:10px 12px}
+.kv span{display:block;font-size:11px;color:var(--muted)}
+.kv strong{font-size:13px;font-weight:600;word-break:break-all}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.split{grid-template-columns:1fr}.sidebar{width:180px}}
+.hint{font-size:11px;color:var(--muted);margin-top:6px}
+code{background:#f3f4f6;padding:2px 5px;border-radius:4px;font-size:12px}
+.toast{position:fixed;bottom:24px;right:24px;background:#111827;color:#fff;padding:12px 18px;border-radius:8px;font-size:13px;z-index:200;display:none;box-shadow:0 10px 25px rgba(0,0,0,.2)}
+.toast.show{display:block}
+/* 登录界面 */
+.login-mask{position:fixed;inset:0;background:linear-gradient(135deg,#0f172a,#1e3a8a);display:flex;align-items:center;justify-content:center;z-index:500;padding:20px}
+.login-mask.hide{display:none}
+.login-card{width:min(420px,100%);background:#fff;border-radius:16px;padding:32px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.login-card h2{font-size:22px;margin-bottom:6px}
+.login-card .sub{color:var(--muted);font-size:12px;margin-bottom:24px}
+.login-card .field{margin-bottom:16px}
+.login-card input[type=text],.login-card input[type=password]{width:100%}
+.login-card .btn{width:100%;padding:11px}
+.login-err{color:var(--red);font-size:12px;min-height:18px;margin-top:10px}
+.login-demo{background:var(--primary-soft);border:1px solid #dbeafe;border-radius:8px;padding:10px 12px;font-size:12px;color:#1e40af;margin-top:18px;line-height:1.8}
+.side-user{padding:10px 20px 14px;border-top:1px solid #1f2937;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#9ca3af}
+.side-user .btn{padding:4px 9px;font-size:11px}
+.acc-perms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.acc-perms label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);cursor:pointer}
+.acc-perms input{width:auto;min-width:0}
+</style>
+</head>
+<body>
+<!-- 登录界面 -->
+<div class="login-mask" id="loginMask">
+  <div class="login-card">
+    <h2>SRS 销售报表系统</h2>
+    <div class="sub">请登录后访问报表与数据管理功能</div>
+    <div class="field"><label for="loginUser">账号</label><input type="text" id="loginUser" placeholder="请输入账号" autocomplete="username"></div>
+    <div class="field"><label for="loginPass">密码</label><input type="password" id="loginPass" placeholder="请输入密码" autocomplete="current-password"></div>
+    <button class="btn" id="btnLogin">登 录</button>
+    <div class="login-err" id="loginErr"></div>
+    <div class="login-demo">首次使用默认账号：<code>admin</code> / 密码 <code>admin123</code><br>登录后可在「账号管理」中新建账号、分配权限。本地版账号保存在浏览器本地，仅用于菜单权限控制。</div>
+  </div>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><h1>SRS</h1><p>Sales Report System</p></div>
+    <div class="quick-nav">
+      <label for="quickNav">快速跳转</label>
+      <select id="quickNav"><option value="">— 选择报表 / 模块 —</option></select>
+    </div>
+    <nav class="nav">
+      <a data-page="dash" class="active"><span class="ico">▦</span>数据概览</a>
+      <a data-page="customers"><span class="ico">◉</span>客户信息查询</a>
+      <a data-page="crm"><span class="ico">◎</span>CRM客户管理</a>
+      <a data-page="follow"><span class="ico">✎</span>客户跟进系统</a>
+      <div class="nav-group">
+        <div class="nav-parent" id="salesMenuToggle"><span class="ico">▤</span><span>销售报表</span><span class="caret" style="margin-left:auto;font-size:12px">▾</span></div>
+        <div class="nav-sub" id="salesMenuSub">
+          <a data-page="sales" class="sub"><span class="ico">·</span>月销售额报表</a>
+          <a data-page="monthly" class="sub"><span class="ico">·</span>月度销售报表</a>
+        </div>
+      </div>
+      <a data-page="daily"><span class="ico">▧</span>每日销售对比</a>
+      <a data-page="profit"><span class="ico">◈</span>月销售利润报表</a>
+      <a data-page="detail"><span class="ico">☰</span>销售明细查询</a>
+      <a data-page="warehouse"><span class="ico">▣</span>入仓查询</a>
+      <a data-page="link"><span class="ico">⚯</span>关联数据表格</a>
+      <a data-page="db"><span class="ico">▦</span>数据库表单</a>
+      <a data-page="sync"><span class="ico">⟳</span>数据源关联</a>
+      <a data-page="datamgr"><span class="ico">⇅</span>数据管理</a>
+      <a data-page="source"><span class="ico">◫</span>来源统计</a>
+      <a data-page="whdata"><span class="ico">▥</span>入仓数据</a>
+      <a data-page="accounts" id="navAccounts"><span class="ico">⚙</span>账号管理</a>
+    </nav>
+    <div class="side-foot" id="sideFoot">数据加载中…</div>
+    <div class="side-user"><span id="curUser">未登录</span><button class="btn ghost" id="btnLogout">退出</button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar"><h2 id="pageTitle">数据概览</h2><div class="meta" id="topMeta"></div></div>
+    <div class="content">
+
+      <!-- 数据概览 -->
+      <section class="page active" id="page-dash">
+        <div class="cards" id="dashCards"></div>
+        <div class="panel"><div class="panel-head"><h3>月度销售趋势（实际收款）</h3><span class="hint">按发货日期月份汇总，含退货</span></div><div class="panel-body"><div id="dashChart"></div><div class="legend"><span><i style="background:#2563eb"></i>销售额</span></div></div></div>
+        <div class="split">
+          <div class="panel"><div class="panel-head"><h3>品牌销售占比</h3></div><div class="panel-body" id="brandBars"></div></div>
+          <div class="panel"><div class="panel-head"><h3>店铺销售排行</h3></div><div class="panel-body" id="shopBars"></div></div>
+        </div>
+      </section>
+
+      <!-- 客户信息 -->
+      <section class="page" id="page-customers">
+        <div class="note">客户档案由 <code>客户名称 + 电话 + 地址</code> 归并生成。来源为「入仓」的记录其客户实为仓库，已标注为「仓库」标签。</div>
+        <div class="panel">
+          <div class="panel-head"><h3>客户档案</h3><div class="filters"><input type="search" id="custSearch" placeholder="搜索客户名称 / 联系人 / 电话 / 地址"><select id="custCatFilter"><option value="">全部分类</option></select><button class="btn ghost sm" id="custExport">导出 CSV</button></div></div>
+          <div class="table-wrap"><table><thead><tr><th>客户名称</th><th>客户分类</th><th>联系人</th><th>电话</th><th>地址</th><th class="num">交易笔数</th><th class="num">累计金额</th><th>最近交易</th><th>类型</th><th></th></tr></thead><tbody id="custBody"></tbody></table></div>
+          <div class="pager"><span id="custInfo"></span><span></span></div>
+        </div>
+      </section>
+
+      <!-- CRM 客户管理 -->
+      <section class="page" id="page-crm">
+        <div class="note">客户档案按 <code>客户名称 + 电话 + 地址</code> 归并；备注与标签保存在本机浏览器，只影响标记，不改动销售数据。</div>
+        <div class="cards" id="crmCards"></div>
+        <div class="panel">
+          <div class="panel-head"><h3>客户档案与交易统计</h3><div class="filters">
+            <button class="btn" id="crmNew">+ 新建客户</button>
+            <input type="search" id="crmSearch" placeholder="搜索客户 / 联系人 / 电话 / 备注">
+            <select id="crmCat"><option value="">全部分类</option></select>
+            <select id="crmTag"><option value="">全部标签</option></select>
+            <input type="text" id="crmMin" placeholder="最小金额" style="min-width:110px">
+            <input type="text" id="crmMax" placeholder="最大金额" style="min-width:110px">
+            <label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="crmTagged">仅已标记</label>
+            <button class="btn" id="crmRun">查询</button>
+            <button class="btn ghost sm" id="crmExport">导出客户 CSV</button>
+          </div></div>
+          <div class="table-wrap"><table><thead><tr><th>客户名称</th><th>分类</th><th>标签</th><th>联系人</th><th>电话</th><th class="num">交易笔数</th><th class="num">累计金额</th><th class="num">退货额</th><th>最近交易</th><th>备注</th><th></th></tr></thead><tbody id="crmBody"></tbody></table></div>
+          <div class="pager"><span id="crmInfo"></span><span><button class="btn ghost sm" id="crmPrev">上一页</button><button class="btn ghost sm" id="crmNext">下一页</button></span></div>
+        </div>
+      </section>
+
+      <!-- 客户跟进系统 -->
+      <section class="page" id="page-follow">
+        <div class="note">跟进记录保存在本机浏览器，与销售数据分开存储；可在 CRM 客户详情中直接为该客户新建跟进。逾期按「下次跟进日期 &lt; 今天且状态未完成」判定。</div>
+        <div class="cards" id="fuCards"></div>
+        <div class="panel">
+          <div class="panel-head"><h3 id="fuFormTitle">新建跟进记录</h3><button class="btn ghost sm" id="fuReset">清空表单</button></div>
+          <div class="panel-body"><div class="filters">
+            <div class="field" style="min-width:220px"><label>客户</label><select id="fuCustomer"></select></div>
+            <div class="field"><label>跟进日期</label><input type="text" id="fuDate" placeholder="YYYY-MM-DD"></div>
+            <div class="field"><label>方式</label><select id="fuMethod"><option>电话</option><option>微信</option><option>邮件</option><option>上门</option><option>其他</option></select></div>
+            <div class="field"><label>状态</label><select id="fuStatus"><option>待跟进</option><option>进行中</option><option>已完成</option></select></div>
+            <div class="field"><label>下次跟进日期</label><input type="text" id="fuNext" placeholder="YYYY-MM-DD"></div>
+          </div>
+          <div style="margin-top:12px"><textarea id="fuContent" rows="3" placeholder="记录沟通内容、客户诉求、下一步动作…" style="width:100%;border:1px solid #d1d5db;border-radius:6px;padding:8px 10px"></textarea></div>
+          <div style="margin-top:10px"><button class="btn" id="fuSave">保存跟进记录</button></div>
+        </div></div>
+        <div class="panel">
+          <div class="panel-head"><h3>跟进记录</h3><div class="filters">
+            <input type="search" id="fuSearch" placeholder="搜索客户 / 内容">
+            <select id="fuStatusFilter"><option value="">全部状态</option><option>待跟进</option><option>进行中</option><option>已完成</option></select>
+            <label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="fuTodo">仅未完成</label>
+            <button class="btn ghost sm" id="fuRun">筛选</button>
+            <button class="btn ghost sm" id="fuExport">导出 CSV</button>
+          </div></div>
+          <div class="table-wrap"><table><thead><tr><th>客户</th><th>跟进日期</th><th>方式</th><th>状态</th><th style="min-width:260px">跟进内容</th><th>下次跟进</th><th>提醒</th><th></th></tr></thead><tbody id="fuBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 月销售额 -->
+      <section class="page" id="page-sales">
+        <div class="panel">
+          <div class="panel-head"><h3>筛选条件</h3><button class="btn ghost sm" id="salesExport">导出汇总 CSV</button></div>
+          <div class="panel-body"><div class="filters">
+            <div class="field"><label>起始月份</label><input type="text" id="sMonthFrom" placeholder="2026-01"></div>
+            <div class="field"><label>结束月份</label><input type="text" id="sMonthTo" placeholder="2026-12"></div>
+            <div class="field"><label>品牌</label><select id="sBrand"><option value="">全部</option></select></div>
+            <div class="field"><label>店铺</label><select id="sShop"><option value="">全部</option></select></div>
+            <div class="field"><label>责任人</label><select id="sOwner"><option value="">全部</option></select></div>
+            <div class="field"><label>产品大类</label><select id="sCategory"><option value="">全部</option></select></div>
+            <div class="field"><label>客户分类</label><select id="sCustomerCategory"><option value="">全部</option></select></div>
+            <div class="field"><label>退货</label><select id="sReturn"><option value="include">含退货</option><option value="exclude">排除退货</option><option value="only">仅退货</option></select></div>
+            <div class="field"><label>来源</label><select id="sSrc"><option value="">全部</option></select></div>
+            <div class="field"><label>&nbsp;</label><button class="btn" id="salesRun">查询</button></div>
+          </div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>月度销售汇总</h3><span class="hint" id="salesSummary"></span></div><div class="table-wrap"><table><thead><tr><th>月份</th><th class="num">明细笔数</th><th class="num">订单数</th><th class="num">销售额(含退货)</th><th class="num">退货额</th><th class="num">净销售额</th><th></th></tr></thead><tbody id="salesBody"></tbody></table></div></div>
+        <div class="panel" id="salesBreakPanel" style="display:none"><div class="panel-head"><h3 id="salesBreakTitle">维度拆分</h3><div class="field"><select id="breakDim"><option value="brand">按品牌</option><option value="shop">按店铺</option><option value="category">按产品大类</option><option value="product">按产品明细</option><option value="owner">按责任人</option><option value="customer">按客户</option><option value="customerCategory">按客户分类</option></select></div></div><div class="table-wrap"><table><thead><tr><th>分组</th><th class="num">明细笔数</th><th class="num">销售额</th><th class="num">退货额</th><th class="num">占比</th></tr></thead><tbody id="breakBody"></tbody></table></div></div>
+      </section>
+
+      <!-- 月度销售报表 -->
+      <section class="page" id="page-monthly">
+        <div class="note">按月生成完整销售报表：<strong>9–11 月</strong>采用京东订单明细（单张单据只计一次金额），<strong>其余月份</strong>由原始销售表补齐；两个数据源按月份互斥，不会重复计入。</div>
+        <div class="panel">
+          <div class="panel-head"><h3>单月总览</h3><div class="filters">
+            <div class="field"><label>报表月份</label><select id="mrMonth"></select></div>
+            <div class="field"><label>对比口径</label><select id="mrCompare"><option value="mom">环比上月</option><option value="yoy">同比去年同月</option></select></div>
+            <div class="field"><label>&nbsp;</label><button class="btn ghost sm" id="mrExport">导出当前月份 CSV</button></div>
+          </div></div>
+          <div class="panel-body"><div class="cards" id="mrCards"></div><div class="hint" id="mrCompareText"></div></div>
+        </div>
+        <div class="split">
+          <div class="panel"><div class="panel-head"><h3>结构分析</h3><div class="field"><select id="mrDim"><option value="brand">按品牌</option><option value="shop">按店铺</option><option value="customerCategory">按客户分类</option><option value="owner">按责任人</option><option value="product">按产品</option><option value="sheetCategory">按工作表</option><option value="dataSource">按数据源</option></select></div></div><div class="table-wrap"><table><thead><tr><th>分组</th><th class="num">明细笔数</th><th class="num">销售额</th><th class="num">占比</th></tr></thead><tbody id="mrDimBody"></tbody></table></div></div>
+          <div class="panel"><div class="panel-head"><h3>重点客户 / 产品</h3></div><div class="panel-body" id="mrTop"></div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>逐月汇总（全部数据）</h3><button class="btn ghost sm" id="mrExportAll">导出全部月份 CSV</button></div><div class="table-wrap"><table><thead><tr><th>月份</th><th class="num">明细笔数</th><th class="num">订单数</th><th class="num">客户数</th><th class="num">销售额(含退货)</th><th class="num">退货额</th><th class="num">净销售额</th><th class="num">环比</th><th>数据源构成</th></tr></thead><tbody id="mrAllBody"></tbody></table></div></div>
+      </section>
+
+      <!-- 每日销售对比 -->
+      <section class="page" id="page-daily">
+        <div class="note">按所选月份显示每天销售额对比。有发货日期的直接按日期归集；订单明细无日期时，从单据号（如 <code>XT-2026-09-08-5445</code>）提取日期。少数既无日期也无单据号的记录会单独列为「未标注日期」，仍计入月度合计，因此逐日金额加上该行即等于当月销售额。</div>
+        <div class="panel"><div class="panel-head"><h3>每日销售对比</h3><div class="filters">
+          <div class="field"><label>报表月份</label><select id="dayMonth"></select></div>
+          <div class="field"><label>对比指标</label><select id="dayMetric"><option value="sale">销售额（含退货）</option><option value="net">净销售额</option><option value="ret">退货额</option></select></div>
+          <button class="btn ghost sm" id="dayExport">导出逐日 CSV</button>
+        </div></div><div class="panel-body"><div class="cards" id="dayCards"></div></div></div>
+        <div class="panel"><div class="panel-head"><h3>每日趋势图</h3><span class="hint" id="dayChartHint"></span></div><div class="panel-body" id="dayChart"></div></div>
+        <div class="panel"><div class="panel-head"><h3>逐日明细</h3><span class="hint" id="daySummary"></span></div><div class="table-wrap"><table><thead><tr><th>日期</th><th>星期</th><th class="num">明细数</th><th class="num">订单数</th><th class="num">销售额</th><th class="num">退货额</th><th class="num">净销售额</th><th class="num">较昨日</th><th class="num">较上月同日</th></tr></thead><tbody id="dayBody"></tbody></table></div></div>
+      </section>
+
+      <!-- 月销售利润 -->
+      <section class="page" id="page-profit">
+        <div class="note warn" id="profitNote"></div>
+        <div class="split">
+          <div class="panel">
+            <div class="panel-head"><h3>成本价导入</h3><span class="hint">保存在本机浏览器</span></div>
+            <div class="panel-body">
+              <p class="hint" style="margin-bottom:10px">每行格式：<code>产品明细,成本价</code> 或 <code>品牌,成本价</code>（优先按产品匹配，未匹配再按品牌）。也可支持 <code>产品大类,成本价</code>。</p>
+              <textarea id="costInput" rows="7" placeholder="LK328F-基础款,1200&#10;HS333R,1850&#10;智控,300" style="width:100%"></textarea>
+              <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="costApply">应用成本数据</button><label class="btn ghost sm" style="display:inline-block">上传 CSV<input type="file" id="costFile" accept=".csv,.txt" style="display:none"></label><button class="btn ghost sm" id="costClear">清空</button></div>
+              <div class="hint" id="costStatus"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>成本匹配情况</h3></div>
+            <div class="panel-body" id="costCoverage"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>月度销售利润</h3><button class="btn ghost sm" id="profitExport">导出汇总 CSV</button></div>
+          <div class="table-wrap"><table><thead><tr><th>月份</th><th class="num">销售额</th><th class="num">成本</th><th class="num">毛利</th><th class="num">毛利率</th><th class="num">已匹配笔数</th><th class="num">未匹配笔数</th></tr></thead><tbody id="profitBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 明细查询 -->
+      <section class="page" id="page-detail">
+        <div class="panel">
+          <div class="panel-head"><h3>筛选条件</h3><button class="btn ghost sm" id="detailExport">导出当前结果 CSV</button></div>
+          <div class="panel-body"><div class="filters">
+            <div class="field"><label>关键词</label><input type="search" id="dKw" placeholder="客户/产品/订单号/序列号"></div>
+            <div class="field"><label>起始月份</label><input type="text" id="dMonthFrom" placeholder="2026-01"></div>
+            <div class="field"><label>结束月份</label><input type="text" id="dMonthTo" placeholder="2026-12"></div>
+            <div class="field"><label>来源</label><select id="dSrc"><option value="">全部</option></select></div>
+            <div class="field"><label>品牌</label><select id="dBrand"><option value="">全部</option></select></div>
+            <div class="field"><label>店铺</label><select id="dShop"><option value="">全部</option></select></div>
+            <div class="field"><label>客户</label><select id="dCustomer"><option value="">全部</option></select></div>
+            <div class="field"><label>客户分类</label><select id="dCustomerCategory"><option value="">全部</option></select></div>
+            <div class="field"><label>责任人</label><select id="dOwner"><option value="">全部</option></select></div>
+            <div class="field"><label>退货</label><select id="dReturn"><option value="include">全部</option><option value="yes">仅退货</option><option value="no">排除退货</option></select></div>
+            <div class="field"><label>&nbsp;</label><button class="btn" id="detailRun">查询</button></div>
+          </div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>销售明细</h3><span class="hint" id="detailInfo"></span></div><div class="table-wrap"><table><thead><tr><th>日期</th><th>来源</th><th>店铺</th><th>品牌</th><th>产品</th><th>SN 号</th><th>客户</th><th>客户分类</th><th>联系人</th><th>责任人</th><th class="num">实际收款</th><th>退货</th></tr></thead><tbody id="detailBody"></tbody></table></div><div class="pager"><span id="detailPager"></span><span><button class="btn ghost sm" id="prevPage">上一页</button><button class="btn ghost sm" id="nextPage">下一页</button></span></div></div>
+      </section>
+
+      <!-- 入仓查询 -->
+      <section class="page" id="page-warehouse">
+        <div class="note">本模块仅查询「入仓」来源记录（共 925 条）。客户名称在此实为仓库名；支持按产品序列号精确/模糊查询，并可查看某一序列号的完整流转轨迹。</div>
+        <div class="cards" id="whCards"></div>
+        <div class="panel">
+          <div class="panel-head"><h3>入仓记录筛选</h3><button class="btn ghost sm" id="whExport">导出当前结果 CSV</button></div>
+          <div class="panel-body"><div class="filters">
+            <div class="field"><label>产品序列号</label><input type="search" id="whSerial" placeholder="输入序列号，支持模糊匹配"></div>
+            <div class="field"><label>仓库</label><select id="whCustomer"><option value="">全部</option></select></div>
+            <div class="field"><label>发货类别</label><select id="whBiz"><option value="">全部</option></select></div>
+            <div class="field"><label>店铺</label><select id="whShop"><option value="">全部</option></select></div>
+            <div class="field"><label>品牌</label><select id="whBrand"><option value="">全部</option></select></div>
+            <div class="field"><label>产品大类</label><select id="whCategory"><option value="">全部</option></select></div>
+            <div class="field"><label>产品明细</label><select id="whProduct"><option value="">全部</option></select></div>
+            <div class="field"><label>责任人</label><select id="whOwner"><option value="">全部</option></select></div>
+            <div class="field"><label>起始日期</label><input type="text" id="whDateFrom" placeholder="2026-01-01"></div>
+            <div class="field"><label>结束日期</label><input type="text" id="whDateTo" placeholder="2026-12-31"></div>
+            <div class="field"><label>&nbsp;</label><button class="btn" id="whRun">查询</button></div>
+          </div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>入仓明细</h3><span class="hint" id="whInfo"></span></div><div class="table-wrap"><table><thead><tr><th>发货日期</th><th>仓库</th><th>店铺</th><th>发货类别</th><th>品牌</th><th>产品大类</th><th>产品明细</th><th>产品序列号</th><th>责任人</th><th>快递单号</th><th></th></tr></thead><tbody id="whBody"></tbody></table></div><div class="pager"><span id="whPager"></span><span><button class="btn ghost sm" id="whPrev">上一页</button><button class="btn ghost sm" id="whNext">下一页</button></span></div></div>
+      </section>
+
+      <!-- 关联数据表格 -->
+      <section class="page" id="page-link">
+        <div class="note">导入第三方 Excel / CSV 表格（.xlsx / .xls / .csv），与其他数据表建立字段关联查询。数据保存在本机浏览器，不上传网络。第一个工作表为内置销售数据，可直接参与关联。</div>
+        <div class="split">
+          <div class="panel">
+            <div class="panel-head"><h3>导入第三方表格</h3></div>
+            <div class="panel-body">
+              <div class="field" style="margin-bottom:10px"><label>表格名称</label><input type="text" id="linkName" placeholder="例如：客户回款表 / 库存表"></div>
+              <div class="field" style="margin-bottom:10px"><label>选择文件（.xlsx / .xls / .csv）</label><input type="file" id="linkFile" accept=".xlsx,.xls,.csv"></div>
+              <button class="btn" id="linkImport">导入表格</button>
+              <div class="hint" id="linkImportStatus" style="margin-top:10px"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>已导入表格</h3><span class="hint" id="linkTableCount"></span></div>
+            <div class="panel-body" id="linkTableList"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>关联查询</h3><button class="btn ghost sm" id="linkExport">导出关联结果 CSV</button></div>
+          <div class="panel-body"><div class="filters">
+            <div class="field"><label>主表（数据 A）</label><select id="linkLeft"><option value="__sales__">内置销售数据</option></select></div>
+            <div class="field"><label>主表关联字段</label><select id="linkLeftKey"></select></div>
+            <div class="field"><label>从表（数据 B）</label><select id="linkRight"><option value="__sales__">内置销售数据</option></select></div>
+            <div class="field"><label>从表关联字段</label><select id="linkRightKey"></select></div>
+            <div class="field"><label>匹配方式</label><select id="linkMode"><option value="inner">只显示匹配</option><option value="left">保留主表全部</option></select></div>
+            <div class="field"><label>&nbsp;</label><button class="btn" id="linkRun">执行关联</button></div>
+          </div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>关联结果</h3><span class="hint" id="linkInfo"></span></div><div class="table-wrap"><table><thead><tr id="linkHead"></tr></thead><tbody id="linkBody"></tbody></table></div><div class="pager"><span id="linkPager"></span><span><button class="btn ghost sm" id="linkPrev">上一页</button><button class="btn ghost sm" id="linkNext">下一页</button></span></div></div>
+      </section>
+
+      <!-- 数据库表单 -->
+      <section class="page" id="page-db">
+        <div class="note">本地关系数据库（IndexedDB）：内置<strong>客户表 / 销售记录表 / 产品表 / 入仓表</strong>四张表单，支持字段化录入、编辑、删除、查询与分页，数据真实持久化在本机浏览器；也可从 Excel 数据源一键导入。当前为本地数据库，待环境支持后可平滑迁移到云端数据库。</div>
+        <div class="split" style="grid-template-columns:230px 1fr">
+          <div class="panel">
+            <div class="panel-head"><h3>数据表</h3></div>
+            <div class="panel-body">
+              <div id="dbTableList"></div>
+              <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+                <label class="hint" style="display:block;margin-bottom:6px">新建自定义表</label>
+                <div style="display:flex;gap:6px"><input type="text" id="dbNewTableName" placeholder="表名，如 供应商" style="flex:1;min-width:0"><button class="btn sm" id="dbAddTable">新建</button></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="panel">
+              <div class="panel-head"><h3 id="dbCurTitle">数据表</h3><div class="filters">
+                <input type="search" id="dbSearch" placeholder="搜索本表任意字段" style="width:200px">
+                <button class="btn sm" id="dbNewRow">+ 新增记录</button>
+                <button class="btn ghost sm" id="dbImport">从 Excel 导入</button>
+                <button class="btn ghost sm" id="dbExport">导出 CSV</button>
+              </div></div>
+              <div class="panel-body"><div class="hint" id="dbMeta"></div></div>
+              <div class="table-wrap"><table><thead><tr id="dbHead"></tr></thead><tbody id="dbBody"></tbody></table></div>
+              <div class="pager"><span id="dbPager"></span><span><button class="btn ghost sm" id="dbPrev">上一页</button><button class="btn ghost sm" id="dbNext">下一页</button></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 数据源关联与实时同步 -->
+      <section class="page" id="page-sync">
+        <div class="note">绑定本地 Excel 后，系统会记住文件位置；当表格内容被修改并保存时，系统会在打开页面或定时检测时自动重新解析并更新所有报表。<strong>需使用 Chrome / Edge 浏览器并通过网页地址打开</strong>（直接双击本地文件打开时，浏览器通常不允许自动读取）。首次绑定需授权，授权结果会被记住。</div>
+        <div class="split">
+          <div class="panel">
+            <div class="panel-head"><h3>原始销售表</h3><span class="hint" id="syncSalesStatus">未关联</span></div>
+            <div class="panel-body">
+              <p class="hint" style="margin-bottom:10px">包含「入仓 / Histone京东自营旗舰店 / 京东-必领服务产品专营店 / 天猫百之望专卖店 / 软件」等工作表的完整销售记录，用于补齐订单明细未覆盖的月份。</p>
+              <div id="syncSalesInfo" style="margin-bottom:12px"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" id="syncSalesPick">选择并关联文件</button>
+                <button class="btn ghost sm" id="syncSalesAuth">重新授权</button>
+                <button class="btn ghost sm" id="syncSalesUnbind">解除关联</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>订单明细</h3><span class="hint" id="syncOrderStatus">未关联</span></div>
+            <div class="panel-body">
+              <p class="hint" style="margin-bottom:10px">可关联存放 OrderDetails*.xlsx 的文件夹（推荐，新增文件也会自动读取），或逐个选择文件。单据金额按单据号去重，明细行全部保留。</p>
+              <div id="syncOrderInfo" style="margin-bottom:12px"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" id="syncOrderDir">关联文件夹</button>
+                <button class="btn ghost sm" id="syncOrderPick">添加文件</button>
+                <button class="btn ghost sm" id="syncOrderAuth">重新授权</button>
+                <button class="btn ghost sm" id="syncOrderUnbind">清空关联</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>同步控制</h3><div class="filters">
+            <div class="field"><label><input type="checkbox" id="syncAuto" checked> 自动检测</label></div>
+            <div class="field"><label>检测间隔</label><select id="syncInterval"><option value="10">10 秒</option><option value="30" selected>30 秒</option><option value="60">1 分钟</option><option value="300">5 分钟</option></select></div>
+            <div class="field"><label>&nbsp;</label><button class="btn" id="syncNow">立即同步全部</button></div>
+          </div></div>
+          <div class="panel-body"><div class="cards" id="syncCards"></div><div class="hint" id="syncLast" style="margin-top:10px">尚未同步</div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>同步日志</h3><button class="btn ghost sm" id="syncLogClear">清空日志</button></div><div class="panel-body" id="syncLog"></div></div>
+      </section>
+
+      <!-- 数据管理 -->
+      <section class="page" id="page-datamgr">
+        <div class="note warn">此处管理<strong>主数据</strong>（即前面所有报表的数据源）。清空后所有报表将显示为空，可通过接口或文件重新导入数据自动生成报表。数据保存在本机浏览器，不上传网络。</div>
+        <div class="panel" style="border:2px solid var(--primary)"><div class="panel-head"><h3>⭐ 一键加载完整数据（推荐）</h3><span class="hint">修复金额/客户识别错误的最快方式</span></div><div class="panel-body">
+          <p class="hint" style="margin-bottom:12px">程序已内置<strong>完整数据 2,694 条，覆盖 2025-01 ~ 2026-11（含 3–8 月），销售额 ¥1,451,355.58</strong>。其中 9–11 月采用已修正的京东订单明细（按单据只计一次金额），其余月份由原始销售表补齐，两源不重叠、不重复计入。点击按钮可立即替换当前数据并重建报表；程序升级时也会自动载入这份数据。</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="dmQuickLoad">一键加载完整数据</button><button class="btn ghost" id="dmDedup">数据去重</button><button class="btn ghost" id="dmFixAmounts">修复重复金额</button></div>
+          <div class="hint" id="dmQuickStatus" style="margin-top:10px"></div>
+        </div></div>
+        <div class="cards" id="dmCards"></div>
+        <div class="split">
+          <div class="panel">
+            <div class="panel-head"><h3>导出数据</h3></div>
+            <div class="panel-body">
+              <p class="hint" style="margin-bottom:12px">将当前主数据导出备份，可用于接口回传或迁移。</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="dmExportJson">导出 JSON</button><button class="btn ghost" id="dmExportCsv">导出 CSV</button></div>
+              <div class="hint" id="dmExportStatus" style="margin-top:10px"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>清空数据</h3></div>
+            <div class="panel-body">
+              <p class="hint" style="margin-bottom:12px">清空后所有报表数据将消失。建议先导出备份。清空后可通过下方接口或文件重新导入。</p>
+              <button class="btn danger" id="dmClear">清空主数据</button>
+            </div>
+          </div>
+        </div>
+        <div class="split">
+          <div class="panel">
+            <div class="panel-head"><h3>接口导入</h3></div>
+            <div class="panel-body">
+              <p class="hint" style="margin-bottom:10px">填写返回 JSON 的接口地址（GET）。接口需返回记录数组，或含 <code>data</code> / <code>rows</code> / <code>list</code> 字段的对象。</p>
+              <div class="field" style="margin-bottom:10px"><label>接口 URL</label><input type="text" id="dmApiUrl" placeholder="http://localhost:8080/api/sales" style="width:100%"></div>
+              <button class="btn" id="dmApiImport">从接口导入</button>
+              <div class="hint" id="dmApiStatus" style="margin-top:10px"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>文件 / 文本导入</h3></div>
+            <div class="panel-body">
+              <div class="field" style="margin-bottom:10px"><label>选择文件（可多选，自动合并）</label><input type="file" id="dmFile" accept=".json,.xlsx,.xls,.csv" multiple></div>
+              <div class="field" style="margin-bottom:10px"><label>或直接粘贴 JSON 数组</label><textarea id="dmText" rows="3" placeholder='[{"date":"2026-01-01","amount":100, ...}]' style="width:100%"></textarea></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="dmFileImport">导入并重建报表</button><button class="btn ghost sm" id="dmReset">恢复内置数据</button></div>
+              <div class="hint" id="dmFileStatus" style="margin-top:10px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>字段映射（可选）</h3><span class="hint">当源表字段名无法自动识别时，在此指定「源列名 → 标准字段」。填入后仅对本次导入生效</span></div>
+          <div class="panel-body">
+            <p class="hint" style="margin-bottom:12px">例如源表列名为「回款额」，则在金额一行填入 <code>回款额</code>；留空则使用自动识别。</p>
+            <div class="filters">
+              <div class="field"><label>销售金额 ← 源列名</label><input type="text" id="mapAmount" placeholder="如：销售额 / 回款额"></div>
+              <div class="field"><label>客户分类 ← 源列名</label><input type="text" id="mapCustomerCategory" placeholder="如：客户类别 / 分级"></div>
+              <div class="field"><label>客户名称 ← 源列名</label><input type="text" id="mapCustomer" placeholder="如：单位名称"></div>
+              <div class="field"><label>日期 ← 源列名</label><input type="text" id="mapDate" placeholder="如：下单时间"></div>
+              <div class="field"><label>产品 ← 源列名</label><input type="text" id="mapProduct" placeholder="如：商品名称"></div>
+            </div>
+            <div class="hint" style="margin-top:10px">其余字段（店铺/品牌/成本/序列号等）已内置常见别名自动识别；如需更多自定义映射，可在导入后于「关联数据表格」中管理。</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>数据字段规范</h3><span class="hint">导入数据建议包含以下字段，缺失的将留空</span></div>
+          <div class="panel-body" id="dmFields"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>主数据字段诊断</h3><span class="hint">检查各字段识别情况，快速定位金额等字段为何为空</span></div>
+          <div class="panel-body" id="dmDiagnose"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>客户分类管理</h3><button class="btn ghost sm" id="catExport">导出分类映射 CSV</button></div>
+          <div class="panel-body">
+            <p class="hint" style="margin-bottom:12px">为导入数据中没有分类的客户批量指定分类。格式：<code>客户名称,分类</code> 每行一条；保存后按客户名称匹配写入所有相关记录。</p>
+            <textarea id="catText" rows="5" placeholder="客户A,电商客户&#10;客户B,经销商" style="width:100%"></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="catApply">应用分类</button><button class="btn ghost sm" id="catLoad">载入已有分类</button></div>
+            <div class="hint" id="catStatus" style="margin-top:10px"></div>
+            <div id="catList" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 来源统计 -->
+      <section class="page" id="page-source">
+        <div class="note">按店铺 / 来源分类统计销售额。可切换数据源：当前主数据（订单数据）或原始销售表（含入仓、Histone、必领、天猫、软件 5 个来源）。</div>
+        <div class="panel">
+          <div class="panel-head"><h3>筛选</h3><div class="filters">
+            <div class="field"><label>数据源</label><select id="srcDataset"><option value="current">当前主数据</option><option value="original">原始销售表（5个工作表）</option></select></div>
+            <div class="field"><label>起始月份</label><input type="text" id="srcMonthFrom" placeholder="2026-01"></div>
+            <div class="field"><label>结束月份</label><input type="text" id="srcMonthTo" placeholder="2026-12"></div>
+            <div class="field"><label>&nbsp;</label><button class="btn" id="srcRun">统计</button><button class="btn ghost sm" id="srcExport">导出 CSV</button></div>
+          </div></div>
+        </div>
+        <div class="cards" id="srcCards"></div>
+        <div class="panel"><div class="panel-head"><h3>按店铺 / 来源汇总</h3><span class="hint" id="srcSummary"></span></div><div class="table-wrap"><table><thead><tr><th>店铺 / 来源</th><th class="num">明细笔数</th><th class="num">订单数</th><th class="num">销售额</th><th class="num">退货额</th><th class="num">净销售额</th><th class="num">占比</th><th></th></tr></thead><tbody id="srcBody"></tbody></table></div></div>
+        <div class="split">
+          <div class="panel"><div class="panel-head"><h3>销售额占比</h3></div><div class="panel-body" id="srcBars"></div></div>
+          <div class="panel"><div class="panel-head"><h3>来源 × 月份</h3><span class="hint">点击来源查看月度明细</span></div><div class="panel-body" id="srcMonthTable"></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>按工作表分类</h3><span class="hint">按原始 Excel 的 5 个工作表归类统计</span></div>
+          <div class="panel-body" id="srcSheetClass"></div>
+        </div>
+      </section>
+
+      <!-- 入仓数据 -->
+      <section class="page" id="page-whdata">
+        <div class="note">本模块统计「入仓」数据（925 条），按仓库、产品、品牌、责任人、月份多维度汇总。入仓为仓库调拨记录，本身无销售额。</div>
+        <div class="cards" id="wdCards"></div>
+        <div class="panel">
+          <div class="panel-head"><h3>分类维度</h3><div class="filters">
+            <div class="field"><label>分组维度</label><select id="wdDim"><option value="customer">按仓库</option><option value="product">按产品</option><option value="brand">按品牌</option><option value="owner">按责任人</option><option value="month">按月份</option><option value="category">按产品大类</option><option value="bizType">按发货类别</option></select></div>
+            <div class="field"><label>&nbsp;</label><button class="btn ghost sm" id="wdExport">导出 CSV</button></div>
+          </div></div>
+          <div class="table-wrap"><table><thead><tr><th>分组</th><th class="num">入仓笔数</th><th class="num">有序列号</th><th class="num">产品种类</th><th class="num">涉及仓库</th></tr></thead><tbody id="wdBody"></tbody></table></div>
+        </div>
+        <div class="split">
+          <div class="panel"><div class="panel-head"><h3>月度入仓趋势</h3></div><div class="panel-body" id="wdMonthChart"></div></div>
+          <div class="panel"><div class="panel-head"><h3>仓库分布</h3></div><div class="panel-body" id="wdWarehouseBars"></div></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+<div class="modal-mask" id="modalMask"><div class="modal"><div class="modal-head"><h3 id="modalTitle">详情</h3><button class="close" id="modalClose">×</button></div><div class="modal-body" id="modalBody"></div></div></div>
+<div class="modal-mask" id="crmFormMask"><div class="modal" style="width:min(620px,100%)"><div class="modal-head"><h3 id="crmFormTitle">新建客户</h3><button class="close" id="crmFormClose">×</button></div><div class="modal-body">
+  <div class="filters" style="margin-bottom:12px">
+    <div class="field" style="min-width:220px"><label>客户名称 *</label><input type="text" id="cfName" placeholder="必填"></div>
+    <div class="field"><label>客户分类</label><input type="text" id="cfCategory" placeholder="如 经销商 / 电商客户"></div>
+    <div class="field"><label>联系人</label><input type="text" id="cfContact"></div>
+    <div class="field"><label>电话</label><input type="text" id="cfPhone"></div>
+  </div>
+  <div class="field" style="margin-bottom:12px"><label>地址</label><input type="text" id="cfAddress" placeholder="选填"></div>
+  <div class="field" style="margin-bottom:12px"><label>标签（用逗号分隔）</label><input type="text" id="cfTags" placeholder="如 重点客户,待跟进"></div>
+  <div class="field" style="margin-bottom:12px"><label>备注</label><textarea id="cfRemark" rows="3" placeholder="客户背景、跟进偏好等"></textarea></div>
+  <div style="display:flex;gap:8px"><button class="btn" id="cfSave">保存客户</button><button class="btn ghost" id="cfCancel">取消</button></div>
+  <div class="hint">手动客户不产生交易金额，仅用于 CRM 档案与跟进管理；删除不会影响销售数据。</div>
+</div></div></div>
+
+      <!-- 账号管理 -->
+      <section class="page" id="page-accounts">
+        <div class="note">本地单机版账号用于菜单权限控制，账号信息保存在浏览器本地，不能作为网络级安全边界。</div>
+        <div class="panel">
+          <div class="panel-head"><h3>账号列表</h3><button class="btn" id="accNew">新建账号</button></div>
+          <div class="panel-body">
+            <table><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>状态</th><th>可访问模块</th><th>创建时间</th><th>操作</th></tr></thead>
+            <tbody id="accBody"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <div class="modal-mask" id="accModal">
+        <div class="modal" style="width:min(520px,100%)">
+          <div class="modal-head"><h3 id="accModalTitle">新建账号</h3><button class="close" id="accModalClose">×</button></div>
+          <div class="modal-body">
+            <div class="field" style="margin-bottom:12px"><label>账号（登录名）</label><input type="text" id="accUser" placeholder="唯一登录名"></div>
+            <div class="field" style="margin-bottom:12px"><label>姓名</label><input type="text" id="accName" placeholder="显示名称"></div>
+            <div class="field" style="margin-bottom:12px"><label id="accPassLabel">密码</label><input type="password" id="accPass" placeholder="新建必填；编辑留空表示不修改"></div>
+            <div class="field" style="margin-bottom:12px"><label>角色</label><select id="accRole"><option value="user">普通用户</option><option value="admin">管理员</option></select></div>
+            <div class="field" style="margin-bottom:12px" id="accPermWrap"><label>可访问模块（管理员默认拥有全部权限）</label><div class="acc-perms" id="accPerms"></div></div>
+            <div class="login-err" id="accErr"></div>
+            <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="accSave">保存</button><button class="btn ghost" id="accCancel">取消</button></div>
+          </div>
+        </div>
+      </div>
+
+<div class="toast" id="toast"></div>
+
+<script>__XLSX_LIB__</script>
+<script>
+const BUILTIN_DATA = __DATA_JSON__;
+const ORDER_DATA = __ORDER_DATA__;
+// 统一数据源：默认内置表，绑定 Excel 后由关联文件覆盖。所有模块均以它为底层。
+let SOURCE_DATA = BUILTIN_DATA.slice();
+const MAIN_STORE = 'haishi_main_data';
+const DATA_FLAG = '__EMPTY__';
+const VERSION_STORE = 'haishi_data_version';
+const DATA_VERSION = 'excel-source-2026-11-27-v1';
+// 单据金额去重：明细行全部保留，但每张单据只计一次金额
+function dedupeAmounts(rows){
+  // 仅订单明细行（有单据号，或单据类型为销售单/销售退货单）启用无单据号兜底去重；
+  // 原始销售表的行不参与，避免同客户同金额的不同收款被误合并
+  const used=new Set();let fixed=0,months=0;
+  rows.forEach(r=>{
+    if(!r.month){
+      const m=String(r.billNo||r.orderNo||'').match(/[A-Z]+[-](\d{4})-(\d{2})-/);
+      if(m){r.month=m[1]+'-'+m[2];months++;}
+    }
+    const a=Number(r.amount)||0;
+    if(!a)return;
+    const bill=String(r.billNo||'').trim();
+    const isOrderRow=bill||/^销售(退货)?单$/.test(String(r.bizType||''));
+    const key=bill?('B|'+bill):(isOrderRow?('N|'+String(r.customer||'')+'|'+String(r.month||'')+'|'+a.toFixed(2)):null);
+    if(!key)return;
+    if(used.has(key)){r.amount=0;r.amountNote='单据金额已去重，仅首行计金额';fixed++;}
+    else used.add(key);
+  });
+  return {rows,fixed,months};
+}
+function isBrokenData(arr){
+  if(!Array.isArray(arr)||!arr.length)return false;
+  const withAmt=arr.filter(r=>r.amount!==null&&r.amount!==undefined&&!isNaN(r.amount)&&r.amount!==0).length;
+  const warehouseLike=arr.filter(r=>r.customer&&/仓|库|CHN|自营/.test(r.customer)).length/arr.length;
+  // 金额全为0，且超过半数客户是仓库名 → 判定为误导入的入仓数据
+  return withAmt===0 && warehouseLike>0.5;
+}
+function loadMainData(){
+  try{
+    const raw = localStorage.getItem(MAIN_STORE);
+    if(raw===null) return ORDER_DATA.slice();
+    if(raw===DATA_FLAG) return [];
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr)) return ORDER_DATA.slice();
+    if(isBrokenData(arr)){
+      // 自动修复：坏数据替换为内置订单数据
+      localStorage.setItem(MAIN_STORE,JSON.stringify(ORDER_DATA));
+      localStorage.setItem(VERSION_STORE,DATA_VERSION);
+      return ORDER_DATA.slice();
+    }
+    // 自动去重：完全相同的记录只保留一条
+    const seen=new Set();const dedup=[];
+    arr.forEach(r=>{
+      const sig=JSON.stringify(Object.keys(r).sort().map(k=>[k,r[k]]));
+      if(seen.has(sig))return;
+      seen.add(sig);dedup.push(r);
+    });
+    // 版本迁移：旧版导入数据缺少单据号，金额已被错误归零且不可恢复，直接载入最新内置订单数据
+    if(localStorage.getItem(VERSION_STORE)!==DATA_VERSION){
+      localStorage.setItem(MAIN_STORE,JSON.stringify(ORDER_DATA));
+      localStorage.setItem(VERSION_STORE,DATA_VERSION);
+      return ORDER_DATA.slice();
+    }
+    let finalRows=dedup;
+    if(dedup.length<arr.length)localStorage.setItem(MAIN_STORE,JSON.stringify(dedup));
+    return finalRows;
+  }catch(e){ return ORDER_DATA.slice(); }
+}
+let DATA = loadMainData();
+const CAT_STORE='haishi_customer_categories';
+let custCatMap={};
+try{custCatMap=JSON.parse(localStorage.getItem(CAT_STORE)||'{}');}catch(e){custCatMap={};}
+function saveCustCats(){localStorage.setItem(CAT_STORE,JSON.stringify(custCatMap));}
+function custCategoryOf(r){return custCatMap[r.customer]||r.customerCategory||'';}
+// 按原始 Excel 的 5 个工作表归类
+function sheetCategoryOf(r){
+  const src=r.src||'',shop=r.shop||'';
+  // src 为工作表来源时优先按其归类
+  if(src==='软件'||/软件/.test(r.product||''))return '软件';
+  if(src==='入仓')return '入仓';
+  if(src==='Histone京东自营旗舰店'||src==='京东-必领服务产品专营店'||src==='天猫百之望专卖店')return src;
+  const s=src+' '+shop;
+  if(/入仓/.test(s))return '入仓';
+  if(/Histone|HiStone|海石|ZKONG|智控/i.test(s))return 'Histone京东自营旗舰店';
+  if(/必领/.test(s))return '京东-必领服务产品专营店';
+  if(/天猫|百之望/.test(s))return '天猫百之望专卖店';
+  return '其他';
+}
+const $ = id => document.getElementById(id);
+const money = n => (n===null||n===undefined||isNaN(n)) ? '—' : '¥' + Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num = n => (n===null||n===undefined||isNaN(n)) ? '—' : Number(n).toLocaleString('zh-CN');
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = (arr,f) => arr.reduce((a,b)=>a+(Number(f(b))||0),0);
+const uniq = arr => [...new Set(arr.filter(v=>v!==null&&v!==undefined&&v!==''))].sort();
+const amount = r => Number(r.amount)||0;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+
+/* ---------- 导航 ---------- */
+const titles={dash:'数据概览',customers:'客户信息查询',crm:'CRM客户管理',follow:'客户跟进系统',sales:'月销售额报表',monthly:'月度销售报表',daily:'每日销售对比',profit:'月销售利润报表',detail:'销售明细查询',warehouse:'入仓查询',link:'关联数据表格',db:'数据库表单',sync:'数据源关联与实时同步',datamgr:'数据管理',source:'来源统计',whdata:'入仓数据'};
+const subPages=['sales','monthly'];
+function activateNav(a){
+  document.querySelectorAll('.nav a').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  a.classList.add('active');$('page-'+a.dataset.page).classList.add('active');
+  $('pageTitle').textContent=titles[a.dataset.page];
+  if($('quickNav'))$('quickNav').value=a.dataset.page;
+  const parent=$('salesMenuToggle');
+  if(parent)parent.classList.toggle('has-active',subPages.includes(a.dataset.page));
+  if(a.dataset.page==='daily'&&typeof renderDaily==='function')renderDaily();
+}
+document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>activateNav(a));
+// 销售报表下拉：点击父项展开/收起，点子项切换报表
+if($('salesMenuToggle')){
+  $('salesMenuToggle').onclick=()=>{
+    $('salesMenuSub').classList.toggle('collapsed');
+    $('salesMenuToggle').classList.toggle('collapsed');
+  };
+}
+// 侧栏快速跳转下拉：菜单太多时用下拉直接选到任意模块
+if($('quickNav')){
+  Object.entries(titles).forEach(([key,label])=>{
+    const o=document.createElement('option');o.value=key;o.textContent=label;
+    $('quickNav').appendChild(o);
+  });
+  $('quickNav').onchange=()=>{
+    const key=$('quickNav').value;
+    if(!key)return;
+    const a=document.querySelector('.nav a[data-page="'+key+'"]');
+    if(a){a.click();a.scrollIntoView({block:'nearest'});}
+  };
+}
+
+/* ---------- 通用筛选 ---------- */
+function fillSelect(id,values){const el=$(id);values.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o);});}
+['sBrand','dBrand'].forEach(id=>fillSelect(id,uniq(DATA.map(r=>r.brand))));
+['sShop','dShop'].forEach(id=>fillSelect(id,uniq(DATA.map(r=>r.shop))));
+['sOwner','dOwner'].forEach(id=>fillSelect(id,uniq(DATA.map(r=>r.owner))));
+['sCategory'].forEach(id=>fillSelect(id,uniq(DATA.map(r=>r.category))));
+['sSrc','dSrc'].forEach(id=>fillSelect(id,uniq(DATA.map(r=>r.src))));
+fillSelect('dCustomer',uniq(DATA.map(r=>r.customer)));
+['sCustomerCategory','dCustomerCategory'].forEach(id=>fillSelect(id,uniq(DATA.map(r=>custCategoryOf(r)))));
+const months=uniq(DATA.map(r=>r.month)).filter(m=>m && m<='2026-12');
+$('topMeta').textContent=DATA.length?`共 ${num(DATA.length)} 条明细 · 数据月份 ${months[0]} ~ ${months[months.length-1]}`:'当前主数据为空，请在「数据管理」中导入数据';
+$('sideFoot').textContent=`数据集：${num(DATA.length)} 条记录`;
+
+/* ---------- 数据概览 ---------- */
+const validMonth = r => r.month && r.month>='2025-01' && r.month<='2026-12';
+const totalAmt = sum(DATA.filter(validMonth),amount);
+const returnAmt = sum(DATA.filter(r=>validMonth(r)&&r.returned),amount);
+const custKeys = new Set(DATA.filter(r=>r.customer).map(r=>r.customer+'|'+(r.phone||'')+'|'+(r.address||'')));
+$('dashCards').innerHTML=[
+  ['明细记录数',num(DATA.length),'含入仓/赠送等零金额行'],
+  ['销售额（含退货）',money(totalAmt),'按实际收款汇总'],
+  ['退货金额',money(returnAmt),num(DATA.filter(r=>r.returned).length)+' 笔退货'],
+  ['净销售额',money(totalAmt-returnAmt),'剔除退货后'],
+  ['客户档案数',num(custKeys.size),'按名称+电话+地址归并'],
+  ['品牌数',num(uniq(DATA.map(r=>r.brand)).length),'']
+].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="sub">${c[2]}</div></div>`).join('');
+
+function bars(container,map,color){
+  const arr=Object.entries(map).filter(([k])=>k).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  if(!arr.length){container.innerHTML='<div class="empty">无数据</div>';return;}
+  const max=arr[0][1];
+  container.innerHTML=arr.map(([k,v])=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span>${esc(k)}</span><strong>${money(v)}</strong></div><div style="background:#f3f4f6;border-radius:4px;height:7px"><div style="background:${color};height:100%;border-radius:4px;width:${(v/max*100).toFixed(1)}%"></div></div></div>`).join('');
+}
+function groupAmt(rows,key){const m={};rows.forEach(r=>{const k=r[key]||'未知';m[k]=(m[k]||0)+amount(r);});return m;}
+const vrows=DATA.filter(validMonth);
+bars($('brandBars'),groupAmt(vrows,'brand'),'#2563eb');
+bars($('shopBars'),groupAmt(vrows,'shop'),'#059669');
+
+function lineChart(el,map){
+  const arr=Object.entries(map).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(!arr.length){el.innerHTML='<div class="empty">无数据</div>';return;}
+  const W=1000,H=260,pad={l:70,r:20,t:15,b:35};
+  const max=Math.max(...arr.map(a=>Math.max(0,a[1])))*1.1||1;
+  const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b;
+  const x=i=>pad.l+(arr.length===1?iw/2:i*iw/(arr.length-1));
+  const y=v=>pad.t+ih-(Math.max(0,v)/max*ih);
+  let d=arr.map((a,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(a[1]).toFixed(1)}`).join(' ');
+  let grid=[0,.25,.5,.75,1].map(p=>{const yy=pad.t+ih-p*ih;return `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="#eef0f4"/><text x="${pad.l-8}" y="${yy+4}" text-anchor="end" font-size="10" fill="#9ca3af">${Math.round(max*p/1000)}k</text>`;}).join('');
+  let pts=arr.map((a,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(a[1]).toFixed(1)}" r="3" fill="#2563eb"><title>${a[0]} ${money(a[1])}</title></circle>`).join('');
+  let labels=arr.map((a,i)=>arr.length>14&&i%2? '' : `<text x="${x(i).toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="10" fill="#9ca3af">${a[0].slice(2)}</text>`).join('');
+  el.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}<path d="${d}" fill="none" stroke="#2563eb" stroke-width="2"/>${pts}${labels}</svg>`;
+}
+lineChart($('dashChart'),groupAmt(vrows,'month'));
+
+/* ---------- 客户信息 ---------- */
+let custList=[];
+function buildCustomers(){
+  const m=new Map();
+  DATA.forEach(r=>{
+    const key=(r.customer||('未知客户@'+(r.address||r.phone||'无')))+'|'+(r.phone||'')+'|'+(r.address||'');
+    if(!m.has(key))m.set(key,{name:r.customer||'（未提供名称）',contact:r.contact,phone:r.phone,address:r.address,rows:[],warehouse:false,category:''});
+    const c=m.get(key);c.rows.push(r);if(r.src==='入仓')c.warehouse=true;
+    if(!c.contact&&r.contact)c.contact=r.contact;
+    const cat=custCategoryOf(r);
+    if(cat&&!c.category)c.category=cat;
+  });
+  custList=[...m.values()].map(c=>({...c,total:sum(c.rows,amount),last:c.rows.map(r=>r.date).filter(Boolean).sort().pop()||'—'}));
+  // 填充分类筛选下拉
+  const sel=$('custCatFilter'),cur=sel.value;
+  sel.innerHTML='<option value="">全部分类</option>'+uniq(custList.map(c=>c.category)).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value=cur;
+}
+function renderCustomers(){
+  const kw=$('custSearch').value.trim().toLowerCase();
+  const cat=$('custCatFilter').value;
+  const list=custList.filter(c=>{
+    if(cat&&c.category!==cat)return false;
+    return !kw||[c.name,c.category,c.contact,c.phone,c.address].some(v=>(v||'').toLowerCase().includes(kw));
+  }).sort((a,b)=>b.total-a.total);
+  $('custBody').innerHTML=list.slice(0,300).map((c,i)=>`<tr><td>${esc(c.name)}</td><td>${c.category?`<span class="tag blue">${esc(c.category)}</span>`:'<button class="btn ghost sm" data-cat="${i}">+分类</button>'}</td><td>${esc(c.contact||'—')}</td><td>${esc(c.phone||'—')}</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${esc(c.address||'—')}</td><td class="num">${num(c.rows.length)}</td><td class="num">${money(c.total)}</td><td>${c.last}</td><td><span class="tag ${c.warehouse?'amber':'blue'}">${c.warehouse?'仓库':'客户'}</span></td><td><button class="btn ghost sm" data-i="${i}">查看</button></td></tr>`).join('')||'<tr><td colspan="10" class="empty">无匹配客户</td></tr>';
+  $('custBody').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>showCustomer(list[+b.dataset.i]));
+  $('custBody').querySelectorAll('button[data-cat]').forEach(b=>b.onclick=()=>{
+    const c=list[+b.dataset.cat];
+    const v=prompt('为「'+c.name+'」设置客户分类：',c.category||'');
+    if(v!==null){const t=v.trim();if(t){custCatMap[c.name]=t;saveCustCats();buildCustomers();renderCustomers();toast('分类已保存');}}
+  });
+  $('custInfo').textContent=`共 ${list.length} 位客户，显示前 ${Math.min(300,list.length)} 位`;
+  window._custExport=list;
+}
+function showCustomer(c){
+  $('modalTitle').textContent=c.name;
+  $('modalBody').innerHTML=`<div class="kv"><div><span>客户分类</span><strong>${esc(c.category||'未分类')}</strong></div><div><span>联系人</span><strong>${esc(c.contact||'—')}</strong></div><div><span>电话</span><strong>${esc(c.phone||'—')}</strong></div><div><span>地址</span><strong>${esc(c.address||'—')}</strong></div><div><span>累计金额</span><strong>${money(c.total)}</strong></div><div><span>交易笔数</span><strong>${num(c.rows.length)}</strong></div><div><span>最近交易</span><strong>${c.last}</strong></div></div>
+  <div class="table-wrap" style="max-height:420px"><table><thead><tr><th>日期</th><th>店铺</th><th>产品</th><th class="num">金额</th><th>退货</th></tr></thead><tbody>${c.rows.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,200).map(r=>`<tr><td>${r.date||'—'}</td><td>${esc(r.shop||'—')}</td><td>${esc(r.product||'—')}</td><td class="num">${money(amount(r))}</td><td>${r.returned?'<span class="tag red">退货</span>':'—'}</td></tr>`).join('')}</tbody></table></div>`;
+  $('modalMask').classList.add('show');
+}
+buildCustomers();renderCustomers();
+$('custSearch').oninput=renderCustomers;
+$('custCatFilter').onchange=renderCustomers;
+$('custExport').onclick=()=>exportCSV('客户信息',['客户名称','客户分类','联系人','电话','地址','交易笔数','累计金额','最近交易','类型'],window._custExport.map(c=>[c.name,c.category,c.contact,c.phone,c.address,c.rows.length,c.total,c.last,c.warehouse?'仓库':'客户']));
+
+/* ---------- CRM 客户管理 ---------- */
+const CRM_STORE='haishi_crm_notes';
+let crmNotes={};
+try{crmNotes=JSON.parse(localStorage.getItem(CRM_STORE)||'{}');}catch(e){crmNotes={};}
+function saveCRMNotes(){localStorage.setItem(CRM_STORE,JSON.stringify(crmNotes));}
+const MANUAL_STORE='haishi_crm_manual';
+let manualCust=[];
+try{manualCust=JSON.parse(localStorage.getItem(MANUAL_STORE)||'[]');}catch(e){manualCust=[];}
+if(!Array.isArray(manualCust))manualCust=[];
+function saveManualCust(){localStorage.setItem(MANUAL_STORE,JSON.stringify(manualCust));}
+const crmKey=c=>String(c.name)+'|'+String(c.phone||'')+'|'+String(c.address||'');
+function noteOf(c){const n=crmNotes[crmKey(c)]||{};return {remark:n.remark||'',tags:Array.isArray(n.tags)?n.tags.slice():[]};}
+let crmList=[],crmResult=[],crmPage=1;const crmSize=50;
+const crmPresets=['重点客户','待跟进','已成交','潜在客户','已回访','异常'];
+function buildCRM(){
+  const map=new Map();
+  DATA.forEach(r=>{
+    const name=r.customer||('未知客户@'+(r.address||r.phone||'无'));
+    const key=name+'|'+(r.phone||'')+'|'+(r.address||'');
+    if(!map.has(key))map.set(key,{name,contact:'',phone:r.phone||'',address:r.address||'',rows:[],warehouse:false,category:custCategoryOf(r)||r.customerCategory||''});
+    const c=map.get(key);c.rows.push(r);
+    if(!c.contact&&r.contact)c.contact=r.contact;
+    if(!c.category&&custCategoryOf(r))c.category=custCategoryOf(r);
+    if(r.src==='入仓')c.warehouse=true;
+  });
+  crmList=[...map.values()].map(c=>{
+    const note=noteOf(c),dates=c.rows.map(r=>r.date).filter(Boolean).sort();
+    return {...c,...note,total:sum(c.rows,amount),ret:sum(c.rows.filter(r=>r.returned),amount),count:c.rows.length,
+      last:dates.length?dates[dates.length-1]:'—',months:uniq(c.rows.map(r=>r.month)).length};
+  });
+  const autoKeys=new Set(crmList.map(crmKey));
+  manualCust.forEach(m=>{
+    const key=crmKey(m);
+    if(autoKeys.has(key))return; // 与销售数据中的同名客户不重复建档
+    const note=noteOf(m);
+    crmList.push({name:m.name,contact:m.contact||'',phone:m.phone||'',address:m.address||'',category:m.category||'',
+      rows:[],manual:true,warehouse:false,total:0,ret:0,count:0,last:'—',months:0,
+      remark:m.remark||'',tags:Array.isArray(m.tags)?m.tags.slice():[]});
+  });
+  const fill=(id,vals,label)=>{const el=$(id),cur=el.value;el.innerHTML='<option value="">'+label+'</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');el.value=cur;};
+  fill('crmCat',uniq(crmList.map(c=>c.category)),'全部分类');
+  fill('crmTag',uniq(crmList.flatMap(c=>c.tags)),'全部标签');
+  const tagged=crmList.filter(c=>c.remark||c.tags.length).length;
+  $('crmCards').innerHTML=[
+    ['客户总数',num(crmList.length),'按名称+电话+地址归并'],
+    ['已标记客户',num(tagged),'含备注或标签'],
+    ['客户交易总额',money(sum(crmList,c=>c.total)),'含退货'],
+    ['平均客户交易额',money(crmList.length?sum(crmList,c=>c.total)/crmList.length:0),''],
+    ['退货总额',money(sum(crmList,c=>c.ret)),'按实际收款']
+  ].map(x=>`<div class="card"><div class="label">${x[0]}</div><div class="value">${x[1]}</div><div class="sub">${x[2]}</div></div>`).join('');
+}
+function runCRM(){
+  const kw=$('crmSearch').value.trim().toLowerCase(),cat=$('crmCat').value,tag=$('crmTag').value;
+  const min=parseFloat($('crmMin').value),max=parseFloat($('crmMax').value),only=$('crmTagged').checked;
+  crmResult=crmList.filter(c=>{
+    if(cat&&c.category!==cat)return false;
+    if(tag&&!c.tags.includes(tag))return false;
+    if(only&&!c.remark&&!c.tags.length)return false;
+    if(!isNaN(min)&&c.total<min)return false;
+    if(!isNaN(max)&&c.total>max)return false;
+    return !kw||[c.name,c.contact,c.phone,c.address,c.remark,c.tags.join(' ')].some(v=>String(v||'').toLowerCase().includes(kw));
+  }).sort((a,b)=>b.total-a.total);
+  crmPage=1;renderCRM();
+}
+function renderCRM(){
+  const total=crmResult.length,pages=Math.max(1,Math.ceil(total/crmSize));
+  const list=crmResult.slice((crmPage-1)*crmSize,crmPage*crmSize);
+  $('crmBody').innerHTML=list.map(c=>{
+    const i=crmResult.indexOf(c);
+    return `<tr><td>${esc(c.name)}${c.warehouse?' <span class="tag amber">仓库</span>':''}</td><td>${esc(c.category||'—')}</td><td>${c.tags.map(t=>`<span class="tag blue" style="margin-right:3px">${esc(t)}</span>`).join('')||'—'}</td><td>${esc(c.contact||'—')}</td><td>${esc(c.phone||'—')}</td><td class="num">${num(c.count)}</td><td class="num">${money(c.total)}</td><td class="num">${money(c.ret)}</td><td>${c.last}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="${esc(c.remark||'')}">${esc(c.remark||'—')}</td><td><button class="btn ghost sm" data-crm="${i}">详情 / 标记</button>${c.manual?` <button class="btn ghost sm" data-crm-edit="${i}">编辑</button> <button class="btn ghost sm" data-crm-del="${i}">删除</button>`:''}${c.manual?'<div style="font-size:10px;color:#9ca3af;margin-top:3px">手动录入</div>':''}</td></tr>`;
+  }).join('')||'<tr><td colspan="11" class="empty">无匹配客户</td></tr>';
+  $('crmBody').querySelectorAll('button[data-crm]').forEach(b=>b.onclick=()=>showCRMCustomer(crmResult[+b.dataset.crm]));
+  $('crmBody').querySelectorAll('[data-crm-edit]').forEach(b=>b.onclick=()=>openCustomerForm(crmResult[+b.dataset.crmEdit]));
+  $('crmBody').querySelectorAll('[data-crm-del]').forEach(b=>b.onclick=()=>deleteManualCustomer(crmResult[+b.dataset.crmDel]));
+  $('crmInfo').textContent=`共 ${num(total)} 位客户，当前第 ${crmPage} / ${pages} 页 · 合计 ${money(sum(crmResult,c=>c.total))}`;
+  $('crmPrev').disabled=crmPage<=1;$('crmNext').disabled=crmPage>=pages;
+}
+function showCRMCustomer(c){
+  const note=noteOf(c);let tags=note.tags.slice();
+  const rows=c.rows.slice().sort((a,b)=>String(b.date||'').localeCompare(a.date||''));
+  const tagHTML=()=>tags.length?tags.map(t=>`<span class="tag blue" style="margin-right:5px;font-size:12px">${esc(t)} <b data-rm="${esc(t)}" style="cursor:pointer">×</b></span>`).join(''):'<span class="hint">暂无标签</span>';
+  $('modalTitle').textContent=c.name;
+  $('modalBody').innerHTML=`<div class="kv">
+    <div><span>客户分类</span><strong>${esc(c.category||'未分类')}</strong></div>
+    <div><span>联系人 / 电话</span><strong>${esc(c.contact||'—')} ${esc(c.phone||'')}</strong></div>
+    <div><span>地址</span><strong>${esc(c.address||'—')}</strong></div>
+    <div><span>交易笔数</span><strong>${num(c.count)} 笔 / ${num(c.months)} 个月</strong></div>
+    <div><span>累计交易额</span><strong>${money(c.total)}</strong></div>
+    <div><span>退货额</span><strong>${money(c.ret)}</strong></div>
+    <div><span>最近交易</span><strong>${c.last}</strong></div>
+    <div><span>客户类型</span><strong>${c.warehouse?'仓库':'客户'}</strong></div></div>
+    <div class="panel" style="margin-bottom:16px"><div class="panel-head"><h3>备注与标记</h3></div><div class="panel-body">
+      <div style="margin-bottom:10px"><strong style="font-size:12px">当前标签：</strong><span id="crmTagChips">${tagHTML()}</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${crmPresets.map(t=>`<button class="btn ghost sm" data-add="${esc(t)}">+ ${esc(t)}</button>`).join('')}<input type="text" id="crmNewTag" placeholder="自定义标签" style="min-width:120px"><button class="btn ghost sm" id="crmAddTag">添加</button></div>
+      <textarea id="crmRemark" rows="3" placeholder="填写客户备注，如跟进情况、联系人偏好等" style="width:100%;border:1px solid #d1d5db;border-radius:6px;padding:8px 10px">${esc(note.remark)}</textarea>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="crmSaveNote">保存备注与标签</button><button class="btn ghost" id="crmExportDetail">导出该客户交易明细</button><button class="btn ghost" id="crmAddFollow">添加跟进</button></div>
+      <div class="hint">备注与标签只保存在本机浏览器，修改后所有报表仍按原销售数据计算。</div>
+    </div></div>
+    <h4 style="font-size:13px;margin-bottom:8px">交易明细（显示前 100 笔，共 ${num(rows.length)} 笔）</h4>
+    <div class="table-wrap" style="max-height:360px"><table><thead><tr><th>日期</th><th>月份</th><th>店铺</th><th>产品</th><th class="num">金额</th><th>退货</th><th>单据号</th><th>序列号</th></tr></thead><tbody>${rows.slice(0,100).map(r=>`<tr><td>${r.date||'—'}</td><td>${r.month||'—'}</td><td>${esc(r.shop||'—')}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(r.product||'—')}</td><td class="num">${money(amount(r))}${r.amountNote?' <span title="'+esc(r.amountNote)+'">*</span>':''}</td><td>${r.returned?'<span class="tag red">是</span>':'—'}</td><td>${esc(r.billNo||r.orderNo||'—')}</td><td>${esc(r.serial||'—')}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">无交易记录</td></tr>'}</tbody></table></div>`;
+  const refreshTags=()=>{
+    $('crmTagChips').innerHTML=tagHTML();
+    $('crmTagChips').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{tags=tags.filter(t=>t!==b.dataset.rm);refreshTags();});
+  };
+  refreshTags();
+  $('modalBody').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const t=b.dataset.add;if(!tags.includes(t)){tags.push(t);refreshTags();}});
+  $('crmAddTag').onclick=()=>{const t=$('crmNewTag').value.trim();if(t&&!tags.includes(t)){tags.push(t);refreshTags();}$('crmNewTag').value='';};
+  $('crmSaveNote').onclick=()=>{
+    const remark=$('crmRemark').value.trim(),key=crmKey(c);
+    crmNotes[key]={remark,tags:tags.slice()};saveCRMNotes();
+    const i=crmList.findIndex(x=>crmKey(x)===key);
+    if(i>=0)crmList[i]={...crmList[i],remark,tags:tags.slice()};
+    buildCRM();runCRM();toast('已保存备注与标签');$('modalMask').classList.remove('show');
+  };
+  $('crmExportDetail').onclick=()=>exportCSV('客户交易明细_'+c.name,['日期','月份','店铺','品牌','产品','客户','金额','退货','单据号','序列号','数据源'],rows.map(r=>[r.date,r.month,r.shop,r.brand,r.product,c.name,amount(r),r.returned?'是':'否',r.billNo||r.orderNo,r.serial,r.dataSource]));
+  $('crmAddFollow').onclick=()=>{openFollowFor(c);};
+  $('modalMask').classList.add('show');
+}
+$('crmRun').onclick=runCRM;
+$('crmSearch').oninput=runCRM;
+['crmCat','crmTag'].forEach(id=>$(id).onchange=runCRM);
+$('crmPrev').onclick=()=>{if(crmPage>1){crmPage--;renderCRM();}};
+$('crmNext').onclick=()=>{if(crmPage<Math.ceil(crmResult.length/crmSize)){crmPage++;renderCRM();}};
+$('crmExport').onclick=()=>exportCSV('CRM客户档案',['客户名称','分类','标签','联系人','电话','地址','交易笔数','累计金额','退货额','最近交易','备注','类型'],crmResult.map(c=>[c.name,c.category,c.tags.join(' / '),c.contact,c.phone,c.address,c.count,c.total,c.ret,c.last,c.remark,c.warehouse?'仓库':'客户']));
+let crmFormEditKey=null;
+function openCustomerForm(c){
+  const isEdit=!!(c&&c.manual);
+  crmFormEditKey=isEdit?crmKey(c):null;
+  $('crmFormTitle').textContent=isEdit?'编辑客户':'新建客户';
+  $('cfName').value=isEdit?c.name:'';
+  $('cfCategory').value=isEdit?(c.category||''):'';
+  $('cfContact').value=isEdit?(c.contact||''):'';
+  $('cfPhone').value=isEdit?(c.phone||''):'';
+  $('cfAddress').value=isEdit?(c.address||''):'';
+  $('cfTags').value=isEdit?(c.tags||[]).join(','):'';
+  $('cfRemark').value=isEdit?(c.remark||''):'';
+  $('crmFormMask').classList.add('show');
+}
+function deleteManualCustomer(c){
+  if(!c||!c.manual)return;
+  if(!confirm('确定删除手动客户「'+c.name+'」吗？其跟进记录会保留。'))return;
+  const key=crmKey(c);
+  manualCust=manualCust.filter(m=>crmKey(m)!==key);
+  saveManualCust();buildCRM();runCRM();toast('已删除手动客户');
+}
+$('crmNew').onclick=()=>openCustomerForm();
+$('crmFormClose').onclick=()=>$('crmFormMask').classList.remove('show');
+$('cfCancel').onclick=()=>$('crmFormMask').classList.remove('show');
+$('cfSave').onclick=()=>{
+  const name=$('cfName').value.trim();
+  if(!name){toast('请填写客户名称');return;}
+  const rec={name,category:$('cfCategory').value.trim(),contact:$('cfContact').value.trim(),phone:$('cfPhone').value.trim(),
+    address:$('cfAddress').value.trim(),tags:$('cfTags').value.split(/[,，]/).map(t=>t.trim()).filter(Boolean),
+    remark:$('cfRemark').value.trim(),manual:true,updatedAt:new Date().toISOString()};
+  const key=crmKey(rec);
+  if(crmFormEditKey!==key&&crmList.some(x=>crmKey(x)===key)){toast('客户已存在（名称+电话+地址相同）');return;}
+  if(crmFormEditKey){const i=manualCust.findIndex(m=>crmKey(m)===crmFormEditKey);if(i>=0)manualCust[i]=rec;else manualCust.push(rec);}
+  else manualCust.push(rec);
+  saveManualCust();$('crmFormMask').classList.remove('show');
+  buildCRM();runCRM();
+  if(typeof fillFollowCustomers==='function')fillFollowCustomers();
+  toast(crmFormEditKey?'已更新客户':'已新建客户');
+};
+buildCRM();runCRM();
+
+/* ---------- 客户跟进系统 ---------- */
+const FU_STORE='haishi_followups';
+let follows=[];
+try{follows=JSON.parse(localStorage.getItem(FU_STORE)||'[]');}catch(e){follows=[];}
+if(!Array.isArray(follows))follows=[];
+let fuEditing=null,fuResult=[];
+const fuToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function saveFollows(){localStorage.setItem(FU_STORE,JSON.stringify(follows));}
+function fillFollowCustomers(){
+  const sel=$('fuCustomer'),cur=sel.value;
+  sel.innerHTML=crmList.map(c=>`<option value="${esc(crmKey(c))}">${esc(c.name)}${c.phone?' · '+esc(c.phone):''}</option>`).join('');
+  if(cur)sel.value=cur;
+}
+function fuReminder(r){
+  if(r.status==='已完成'||!r.nextDate)return '—';
+  if(r.nextDate<fuToday())return '<span class="tag red">逾期</span>';
+  if(r.nextDate===fuToday())return '<span class="tag amber">今日</span>';
+  return '<span class="tag blue">待办</span>';
+}
+function renderFuCards(){
+  const todo=follows.filter(r=>r.status!=='已完成'),overdue=todo.filter(r=>r.nextDate&&r.nextDate<fuToday()).length,today=todo.filter(r=>r.nextDate===fuToday()).length,done=follows.filter(r=>r.status==='已完成').length;
+  $('fuCards').innerHTML=[
+    ['跟进记录总数',num(follows.length),'全部客户'],
+    ['未完成跟进',num(todo.length),'待跟进 + 进行中'],
+    ['逾期未处理',num(overdue),'下次跟进日期已过'],
+    ['今日待跟进',num(today),'按本机日期'],
+    ['已完成',num(done),'已归档记录']
+  ].map(x=>`<div class="card"><div class="label">${x[0]}</div><div class="value">${x[1]}</div><div class="sub">${x[2]}</div></div>`).join('');
+}
+function runFollow(){
+  const kw=$('fuSearch').value.trim().toLowerCase(),st=$('fuStatusFilter').value,todo=$('fuTodo').checked;
+  fuResult=follows.filter(r=>{
+    if(st&&r.status!==st)return false;
+    if(todo&&r.status==='已完成')return false;
+    return !kw||[r.customer,r.content,r.method].some(v=>String(v||'').toLowerCase().includes(kw));
+  }).sort((a,b)=>(a.nextDate||'9999').localeCompare(b.nextDate||'9999')||String(b.date||'').localeCompare(a.date||''));
+  renderFollow();
+}
+function renderFollow(){
+  $('fuBody').innerHTML=fuResult.map(r=>{
+    const i=follows.indexOf(r),tag=r.status==='已完成'?'green':r.status==='进行中'?'blue':'amber';
+    return `<tr><td>${esc(r.customer||'—')}</td><td>${esc(r.date||'—')}</td><td>${esc(r.method||'—')}</td><td><span class="tag ${tag}">${esc(r.status||'待跟进')}</span></td><td style="max-width:320px;overflow:hidden;text-overflow:ellipsis" title="${esc(r.content||'')}">${esc(r.content||'—')}</td><td>${esc(r.nextDate||'—')}</td><td>${fuReminder(r)}</td><td><button class="btn ghost sm" data-fu-done="${i}">完成</button> <button class="btn ghost sm" data-fu-edit="${i}">编辑</button> <button class="btn ghost sm" data-fu-del="${i}">删除</button></td></tr>`;
+  }).join('')||'<tr><td colspan="8" class="empty">暂无跟进记录</td></tr>';
+  $('fuBody').querySelectorAll('[data-fu-done]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fuDone;follows[i].status='已完成';saveFollows();renderFuCards();runFollow();toast('已标记完成');});
+  $('fuBody').querySelectorAll('[data-fu-edit]').forEach(b=>b.onclick=()=>{
+    const r=follows[+b.dataset.fuEdit];fuEditing=r.id;
+    $('fuCustomer').value=r.custKey||'';$('fuDate').value=r.date||fuToday();$('fuMethod').value=r.method||'电话';
+    $('fuStatus').value=r.status||'待跟进';$('fuNext').value=r.nextDate||'';$('fuContent').value=r.content||'';
+    $('fuFormTitle').textContent='编辑跟进记录 · '+r.customer;toast('已载入记录，修改后保存');
+  });
+  $('fuBody').querySelectorAll('[data-fu-del]').forEach(b=>b.onclick=()=>{
+    if(!confirm('确定删除这条跟进记录吗？'))return;
+    follows.splice(+b.dataset.fuDel,1);saveFollows();renderFuCards();runFollow();toast('已删除');
+  });
+}
+function resetFollowForm(){
+  fuEditing=null;$('fuFormTitle').textContent='新建跟进记录';
+  $('fuDate').value=fuToday();$('fuMethod').value='电话';$('fuStatus').value='待跟进';
+  $('fuNext').value='';$('fuContent').value='';
+}
+function openFollowFor(c){
+  $('modalMask').classList.remove('show');
+  const nav=document.querySelector('.nav a[data-page="follow"]');if(nav)nav.click();
+  fillFollowCustomers();$('fuCustomer').value=crmKey(c);
+  resetFollowForm();$('fuFormTitle').textContent='新建跟进记录 · '+c.name;
+  toast('已为 '+c.name+' 新建跟进');
+}
+$('fuSave').onclick=()=>{
+  const key=$('fuCustomer').value;
+  if(!key){toast('请选择客户');return;}
+  const c=crmList.find(x=>crmKey(x)===key);
+  const rec={id:fuEditing||Date.now()+'-'+Math.random().toString(36).slice(2,6),custKey:key,customer:c?c.name:key,
+    date:$('fuDate').value.trim()||fuToday(),method:$('fuMethod').value,status:$('fuStatus').value,
+    content:$('fuContent').value.trim(),nextDate:$('fuNext').value.trim(),updated:new Date().toISOString()};
+  if(fuEditing){const i=follows.findIndex(x=>x.id===fuEditing);if(i>=0)follows[i]=rec;fuEditing=null;}
+  else follows.push(rec);
+  saveFollows();resetFollowForm();renderFuCards();runFollow();toast('已保存跟进记录');
+};
+$('fuReset').onclick=()=>{resetFollowForm();toast('表单已清空');};
+$('fuRun').onclick=runFollow;
+$('fuSearch').oninput=runFollow;
+$('fuStatusFilter').onchange=runFollow;
+$('fuTodo').onchange=runFollow;
+$('fuExport').onclick=()=>exportCSV('客户跟进记录',['客户','跟进日期','方式','状态','跟进内容','下次跟进日期','提醒'],fuResult.map(r=>[r.customer,r.date,r.method,r.status,r.content,r.nextDate,r.status==='已完成'?'已完成':(r.nextDate&&r.nextDate<fuToday()?'逾期':r.nextDate?'待办':'—')]));
+fillFollowCustomers();resetFollowForm();renderFuCards();runFollow();
+
+/* ---------- 月销售额 ---------- */
+let salesResult=[],breakRows=[];
+function saleFilter(){
+  const from=$('sMonthFrom').value.trim(),to=$('sMonthTo').value.trim();
+  const v=k=>$(k).value;
+  return DATA.filter(r=>{
+    if(!r.month)return false;
+    if(from&&r.month<from)return false;
+    if(to&&r.month>to)return false;
+    if(v('sBrand')&&r.brand!==v('sBrand'))return false;
+    if(v('sShop')&&r.shop!==v('sShop'))return false;
+    if(v('sOwner')&&r.owner!==v('sOwner'))return false;
+    if(v('sCategory')&&r.category!==v('sCategory'))return false;
+    if(v('sCustomerCategory')&&custCategoryOf(r)!==v('sCustomerCategory'))return false;
+    if(v('sSrc')&&r.src!==v('sSrc'))return false;
+    const ret=v('sReturn');
+    if(ret==='exclude'&&r.returned)return false;
+    if(ret==='only'&&!r.returned)return false;
+    return true;
+  });
+}
+function runSales(){
+  const rows=saleFilter();
+  const m=new Map();
+  rows.forEach(r=>{if(!m.has(r.month))m.set(r.month,[]);m.get(r.month).push(r);});
+  salesResult=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([month,rs])=>({
+    month,count:rs.length,orders:new Set(rs.map(r=>r.orderNo).filter(Boolean)).size,
+    total:sum(rs,amount),ret:sum(rs.filter(r=>r.returned),amount),net:sum(rs.filter(r=>!r.returned),amount),rows:rs
+  }));
+  const t=sum(salesResult,r=>r.total),rt=sum(salesResult,r=>r.ret);
+  $('salesBody').innerHTML=salesResult.map(s=>`<tr><td><strong>${s.month}</strong></td><td class="num">${num(s.count)}</td><td class="num">${num(s.orders)}</td><td class="num">${money(s.total)}</td><td class="num">${money(s.ret)}</td><td class="num">${money(s.net)}</td><td><button class="btn ghost sm" data-m="${s.month}">拆分</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">无匹配数据</td></tr>';
+  $('salesSummary').textContent=`${salesResult.length} 个月 · 销售额合计 ${money(t)} · 退货 ${money(rt)} · 净额 ${money(t-rt)}`;
+  $('salesBody').querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>{const row=salesResult.find(s=>s.month===b.dataset.m);showBreak(row);});
+  $('salesBreakPanel').style.display='none';
+}
+function showBreak(s){
+  const dim=$('breakDim').value;
+  const m=new Map();
+  s.rows.forEach(r=>{const k=(dim==='customerCategory'?custCategoryOf(r):r[dim])||'未知';if(!m.has(k))m.set(k,[]);m.get(k).push(r);});
+  breakRows=[...m.entries()].map(([k,rs])=>({name:k,count:rs.length,total:sum(rs,amount),ret:sum(rs.filter(r=>r.returned),amount)})).sort((a,b)=>b.total-a.total);
+  const grand=sum(breakRows,b=>b.total)||1;
+  $('breakBody').innerHTML=breakRows.map(b=>`<tr><td>${esc(b.name)}</td><td class="num">${num(b.count)}</td><td class="num">${money(b.total)}</td><td class="num">${money(b.ret)}</td><td class="num">${(b.total/grand*100).toFixed(1)}%</td></tr>`).join('');
+  const label={brand:'品牌',shop:'店铺',category:'产品大类',product:'产品明细',owner:'责任人',customer:'客户',customerCategory:'客户分类'}[dim];
+  $('salesBreakTitle').textContent=`${s.month} · 按${label}拆分`;
+  $('salesBreakPanel').style.display='block';
+  $('salesBreakPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('salesRun').onclick=runSales;
+$('breakDim').onchange=()=>{const m=$('salesBreakPanel').dataset.month;if(m){const s=salesResult.find(x=>x.month===m);if(s)showBreak(s);}};
+const _origShowBreak=showBreak;
+showBreak=function(s){$('salesBreakPanel').dataset.month=s.month;_origShowBreak(s);};
+$('salesExport').onclick=()=>exportCSV('月销售额汇总',['月份','明细笔数','订单数','销售额','退货额','净销售额'],salesResult.map(s=>[s.month,s.count,s.orders,s.total,s.ret,s.net]));
+runSales();
+
+/* ---------- 月度销售报表（独立模块） ---------- */
+const mrMonths=uniq(DATA.map(r=>r.month)).filter(m=>m&&m>='2025-01'&&m<='2026-12');
+const mrOrderKey=r=>r.billNo||r.orderNo||String(r.customer||'')+'|'+String(r.date||r.month||'')+'|'+(Number(r.amount)||0).toFixed(2);
+function mrStats(rows){
+  const sale=sum(rows,amount),ret=sum(rows.filter(r=>r.returned),amount);
+  return {count:rows.length,orders:new Set(rows.map(mrOrderKey).filter(Boolean)).size,customers:new Set(rows.map(r=>r.customer).filter(Boolean)).size,sale,ret,net:sale-ret,
+    srcOrder:rows.filter(r=>r.dataSource==='订单明细').length,srcRaw:rows.filter(r=>r.dataSource==='原始销售表').length};
+}
+const mrAll=mrMonths.map(m=>({month:m,...mrStats(DATA.filter(r=>r.month===m))}));
+const mrSel=$('mrMonth');
+mrMonths.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;mrSel.appendChild(o);});
+if(mrMonths.length)mrSel.value=mrMonths[mrMonths.length-1];
+function mrDelta(cur,prev){
+  if(!prev||!prev.net)return '—';
+  const p=(cur-prev)/Math.abs(prev)*100;
+  return (p>=0?'+':'')+p.toFixed(1)+'%';
+}
+function renderMR(){
+  const m=mrSel.value,rows=DATA.filter(r=>r.month===m),st=mrStats(rows);
+  const cards=[
+    ['销售额（含退货）',money(st.sale),'按实际收款汇总'],
+    ['退货金额',money(st.ret),rows.filter(r=>r.returned).length+' 笔退货'],
+    ['净销售额',money(st.net),'剔除退货后'],
+    ['明细笔数',num(st.count),'含零金额明细'],
+    ['订单数',num(st.orders),'按单据号/订单号归并'],
+    ['客户数',num(st.customers),'按客户名称去重']
+  ];
+  $('mrCards').innerHTML=cards.map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="sub">${c[2]}</div></div>`).join('');
+  const mode=$('mrCompare').value;
+  let cmp=null,label='';
+  if(mode==='yoy'){
+    const ym=String(Number(m.slice(0,4))-1)+m.slice(4);cmp=mrAll.find(x=>x.month===ym);label='同比 '+ym;
+  }else{
+    const i=mrMonths.indexOf(m);if(i>0){cmp=mrAll[i-1];label='环比 '+cmp.month;}
+  }
+  $('mrCompareText').textContent=cmp?`${label} 净销售额 ${money(cmp.net)} → ${money(st.net)}，变化 ${mrDelta(st.net,cmp.net)}`:`${label}：无可对比数据`;
+  renderMRDim(rows);renderMRTop(rows);renderMRAll();
+}
+function renderMRDim(rows){
+  const dim=$('mrDim').value;
+  const val=r=>({brand:r.brand,shop:r.shop,customerCategory:custCategoryOf(r),owner:r.owner,product:r.product,sheetCategory:sheetCategoryOf(r),dataSource:r.dataSource}[dim])||'未知';
+  const map=new Map();
+  rows.forEach(r=>{const k=val(r);if(!map.has(k))map.set(k,{count:0,total:0});const o=map.get(k);o.count++;o.total+=amount(r);});
+  const list=[...map.entries()].map(([k,v])=>({k,...v})).sort((a,b)=>b.total-a.total).slice(0,30);
+  const grand=sum(list,x=>x.total)||1;
+  $('mrDimBody').innerHTML=list.map(x=>`<tr><td>${esc(x.k)}</td><td class="num">${num(x.count)}</td><td class="num">${money(x.total)}</td><td class="num">${(x.total/grand*100).toFixed(1)}%</td></tr>`).join('')||'<tr><td colspan="4" class="empty">无匹配数据</td></tr>';
+}
+function renderMRTop(rows){
+  const top=(field,title)=>{
+    const map=new Map();rows.forEach(r=>{const k=r[field]||'未知';map.set(k,(map.get(k)||0)+amount(r));});
+    const list=[...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
+    return `<h4 style="font-size:13px;margin-bottom:8px">${title}</h4><table><tbody>${list.map(([k,v],i)=>`<tr><td style="width:26px;color:#9ca3af">${i+1}</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${esc(k)}</td><td class="num">${money(v)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">无数据</td></tr>'}</tbody></table>`;
+  };
+  $('mrTop').innerHTML=top('customer','客户销售额 TOP 8')+'<div style="height:18px"></div>'+top('product','产品销售额 TOP 8');
+}
+function renderMRAll(){
+  $('mrAllBody').innerHTML=mrAll.map((s,i)=>{
+    const d=i>0?mrDelta(s.net,mrAll[i-1].net):'—';
+    const col=d.startsWith('-')?'var(--green)':'var(--red)';
+    return `<tr><td><strong>${s.month}</strong></td><td class="num">${num(s.count)}</td><td class="num">${num(s.orders)}</td><td class="num">${num(s.customers)}</td><td class="num">${money(s.sale)}</td><td class="num">${money(s.ret)}</td><td class="num">${money(s.net)}</td><td class="num" style="color:${d==='—'?'var(--muted)':col}">${d}</td><td>${s.srcOrder||s.srcRaw?'订单 '+num(s.srcOrder)+' / 原始 '+num(s.srcRaw):'—'}</td></tr>`;
+  }).join('')||'<tr><td colspan="9" class="empty">无数据</td></tr>';
+}
+mrSel.onchange=renderMR;
+$('mrCompare').onchange=renderMR;
+$('mrDim').onchange=renderMR;
+$('mrExport').onclick=()=>{
+  const m=mrSel.value,rows=DATA.filter(r=>r.month===m);
+  exportCSV('月度销售报表_'+m,['月份','日期','单据号','订单号','店铺','品牌','产品','客户','客户分类','责任人','销售额','退货','数据源'],rows.map(r=>[m,r.date,r.billNo,r.orderNo,r.shop,r.brand,r.product,r.customer,custCategoryOf(r),r.owner,amount(r),r.returned?'是':'否',r.dataSource]));
+};
+$('mrExportAll').onclick=()=>exportCSV('月度销售报表_全部月份',['月份','明细笔数','订单数','客户数','销售额','退货额','净销售额','订单明细行数','原始销售表行数'],mrAll.map(s=>[s.month,s.count,s.orders,s.customers,s.sale,s.ret,s.net,s.srcOrder,s.srcRaw]));
+renderMR();
+
+/* ---------- 每日销售对比（独立模块） ---------- */
+const dayFmt=d=>`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+// 日期来源优先级：发货日期 > 单据号/订单号内嵌日期。Excel 日期序列号也做兼容。
+function dayOf(r){
+  const v=r.date;
+  if(v!==null&&v!==undefined&&v!==''){
+    const s=String(v).trim();
+    if(/^\d{5}(\.\d+)?$/.test(s)){
+      const n=Number(s);
+      if(n>20000&&n<60000)return dayFmt(new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000));
+    }
+    const m=s.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+    if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  }
+  const b=String(r.billNo||r.orderNo||'');
+  const m=b.match(/[A-Za-z]{1,10}[-\s]?(\d{4})-(\d{1,2})-(\d{1,2})(?:-|$)/);
+  return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:null;
+}
+const drOrderKey=(r,d)=>r.billNo||r.orderNo||String(r.customer||'')+'|'+d+'|'+(Number(r.amount)||0).toFixed(2);
+function dayPrev(ds){const [y,m,d]=ds.split('-').map(Number);return dayFmt(new Date(Date.UTC(y,m-1,d-1)));}
+function dayPrevMonth(ds){
+  const [y,m,d]=ds.split('-').map(Number),exp=((m-2)%12+12)%12;
+  const dt=new Date(Date.UTC(y,m-2,d));
+  return dt.getUTCMonth()===exp?dayFmt(dt):null;
+}
+const WEEKNAMES=['周日','周一','周二','周三','周四','周五','周六'];
+function dayWeek(ds){const [y,m,d]=ds.split('-').map(Number);return WEEKNAMES[new Date(Date.UTC(y,m-1,d)).getUTCDay()];}
+const metricVal=(d,metric)=>metric==='ret'?d.ret:metric==='net'?d.net:d.sale;
+const metricLabel=metric=>({sale:'销售额',net:'净销售额',ret:'退货额'}[metric]||'销售额');
+function dayDelta(cur,prev,metric){
+  if(!prev)return '—';
+  const a=metricVal(cur,metric),b=metricVal(prev,metric);
+  if(!b)return a?'新增':'—';
+  const p=(a-b)/Math.abs(b)*100;
+  return (p>=0?'+':'')+p.toFixed(1)+'%';
+}
+const dayDeltaColor=v=>v==='—'||v==='新增'?'var(--muted)':v.startsWith('-')?'var(--green)':'var(--red)';
+function dayBuild(month){
+  const rows=DATA.filter(r=>r.month===month),map=new Map(),undated=[];
+  rows.forEach(r=>{
+    const d=dayOf(r);
+    if(!d){undated.push(r);return;}
+    if(!map.has(d))map.set(d,[]);
+    map.get(d).push(r);
+  });
+  const days=[...map.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,rs])=>{
+    const sale=sum(rs,amount),ret=sum(rs.filter(r=>r.returned),amount);
+    return {date,count:rs.length,orders:new Set(rs.map(r=>drOrderKey(r,date)).filter(Boolean)).size,sale,ret,net:sale-ret};
+  });
+  const byDate=new Map(days.map(d=>[d.date,d]));
+  days.forEach(d=>{d.prev=byDate.get(dayPrev(d.date))||null;d.prevMonth=byDate.get(dayPrevMonth(d.date)||'')||null;});
+  const total=sum(rows,amount),ret=sum(rows.filter(r=>r.returned),amount);
+  return {rows,days,undated,total,ret,net:total-ret,datedSale:sum(days,d=>d.sale),undatedSale:sum(undated,amount),
+    undatedRet:sum(undated.filter(r=>r.returned),amount)};
+}
+function fillDayMonths(){
+  const ms=uniq(DATA.map(r=>r.month)).filter(m=>m&&m>='2025-01'&&m<='2026-12');
+  const sel=$('dayMonth'),cur=sel.value;
+  sel.innerHTML=ms.map(m=>`<option value="${m}">${m}</option>`).join('');
+  sel.value=ms.includes(cur)?cur:(ms.length?ms[ms.length-1]:'');
+}
+function renderDayChart(days,metric){
+  const el=$('dayChart');
+  if(!days.length){el.innerHTML='<div class="empty">本月没有可归集到具体日期的记录</div>';return;}
+  const vals=days.map(d=>metricVal(d,metric));
+  const W=1000,H=260,pad={l:74,r:18,t:18,b:38},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b;
+  const max=Math.max(...vals,0)*1.12||1;
+  const bw=Math.max(2,Math.min(26,iw/days.length*0.62));
+  const color=metric==='ret'?'#dc2626':metric==='net'?'#059669':'#2563eb';
+  const grid=[0,.25,.5,.75,1].map(p=>{
+    const yy=pad.t+ih-p*ih;
+    return `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="#eef0f4"/><text x="${pad.l-8}" y="${yy+4}" text-anchor="end" font-size="10" fill="#9ca3af">${Math.round(max*p/1000)}k</text>`;
+  }).join('');
+  const bars=days.map((d,i)=>{
+    const h=Math.max(0,vals[i])/max*ih,x=pad.l+iw/days.length*(i+0.5)-bw/2,y=pad.t+ih-h;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${color}"><title>${d.date} ${money(vals[i])}</title></rect>`;
+  }).join('');
+  const step=days.length>20?3:days.length>12?2:1;
+  const labels=days.map((d,i)=>{
+    if(i%step)return '';
+    const x=pad.l+iw/days.length*(i+0.5);
+    return `<text x="${x.toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="10" fill="#9ca3af">${d.date.slice(5)}</text>`;
+  }).join('');
+  el.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}${labels}</svg>`;
+}
+function renderDayTable(dd,metric){
+  const m=$('dayMonth').value;
+  $('daySummary').textContent=`${m}：${num(dd.days.length)} 个有销售日 · 可归集 ${money(dd.datedSale)} · 未标注日期 ${money(dd.undatedSale)}（${num(dd.undated.length)} 条）`;
+  const rows=dd.days.map(d=>{
+    const dp=dayDelta(d,d.prev,metric),dm=dayDelta(d,d.prevMonth,metric);
+    return `<tr><td><strong>${d.date}</strong></td><td>${dayWeek(d.date)}</td><td class="num">${num(d.count)}</td><td class="num">${num(d.orders)}</td><td class="num">${money(d.sale)}</td><td class="num">${money(d.ret)}</td><td class="num">${money(d.net)}</td><td class="num" style="color:${dayDeltaColor(dp)}">${dp}</td><td class="num" style="color:${dayDeltaColor(dm)}">${dm}</td></tr>`;
+  });
+  if(dd.undated.length){
+    const net=dd.undatedSale-dd.undatedRet;
+    rows.push(`<tr style="background:#fffbeb"><td><strong>未标注日期</strong></td><td>—</td><td class="num">${num(dd.undated.length)}</td><td class="num">${num(new Set(dd.undated.map(r=>r.billNo||r.orderNo).filter(Boolean)).size)}</td><td class="num">${money(dd.undatedSale)}</td><td class="num">${money(dd.undatedRet)}</td><td class="num">${money(net)}</td><td class="num">—</td><td class="num">—</td></tr>`);
+  }
+  $('dayBody').innerHTML=rows.join('')||`<tr><td colspan="9" class="empty">${m} 无销售记录</td></tr>`;
+}
+let dayData=null;
+function renderDaily(){
+  fillDayMonths();
+  const m=$('dayMonth').value,metric=$('dayMetric').value;
+  const dd=dayBuild(m);dayData=dd;
+  const top=dd.days.slice().sort((a,b)=>metricVal(b,metric)-metricVal(a,metric))[0];
+  const avg=dd.days.length?dd.datedSale/dd.days.length:0;
+  $('dayCards').innerHTML=[
+    ['月度销售额（含退货）',money(dd.total),'当月全部 '+num(dd.rows.length)+' 条明细'],
+    ['月度净销售额',money(dd.net),'退货 '+money(dd.ret)],
+    ['可归集到具体日期',money(dd.datedSale),num(dd.days.length)+' 个有销售日'],
+    ['未标注日期',money(dd.undatedSale),num(dd.undated.length)+' 条，仍计入月度合计'],
+    ['有销售日日均',money(avg),'按可归集金额计算'],
+    ['单日最高'+metricLabel(metric),top?money(metricVal(top,metric)):'—',top?top.date:'']
+  ].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="sub">${c[2]}</div></div>`).join('');
+  $('dayChartHint').textContent=`${m} · 当前指标：${metricLabel(metric)}（销售额含退货，净销售额=销售额−退货额）`;
+  renderDayChart(dd.days,metric);
+  renderDayTable(dd,metric);
+}
+$('dayMonth').onchange=renderDaily;
+$('dayMetric').onchange=renderDaily;
+$('dayExport').onclick=()=>{
+  if(!dayData||!dayData.rows.length){toast('当前月份无数据可导出');return;}
+  const m=$('dayMonth').value,metric=$('dayMetric').value;
+  const headers=['日期','星期','明细数','订单数','销售额','退货额','净销售额','较昨日('+metricLabel(metric)+')','较上月同日('+metricLabel(metric)+')'];
+  const rows=dayData.days.map(d=>[d.date,dayWeek(d.date),d.count,d.orders,d.sale,d.ret,d.net,dayDelta(d,d.prev,metric),dayDelta(d,d.prevMonth,metric)]);
+  if(dayData.undated.length)rows.push(['未标注日期','—',dayData.undated.length,new Set(dayData.undated.map(r=>r.billNo||r.orderNo).filter(Boolean)).size,dayData.undatedSale,dayData.undatedRet,dayData.undatedSale-dayData.undatedRet,'—','—']);
+  exportCSV('每日销售对比_'+m,headers,rows);
+};
+renderDaily();
+
+/* ---------- 月销售利润 ---------- */
+let costMap={};
+try{costMap=JSON.parse(localStorage.getItem('haishi_cost_map')||'{}');}catch(e){costMap={};}
+function updateCostUI(){
+  $('costInput').value=Object.entries(costMap).map(([k,v])=>`${k},${v}`).join('\n');
+  const n=Object.keys(costMap).length;
+  $('costStatus').textContent=n?`已保存 ${n} 条成本规则（本机浏览器）`:'尚未导入成本数据';
+  const matched=DATA.filter(r=>lookupCost(r)!==null).length;
+  const pct=DATA.length?(matched/DATA.length*100).toFixed(1):'0.0';
+  $('costCoverage').innerHTML=`<div style="font-size:13px;line-height:2"><div>总明细：<strong>${num(DATA.length)}</strong> 笔</div><div>可匹配成本：<strong>${num(matched)}</strong> 笔 <span class="tag ${DATA.length&&matched>DATA.length*0.8?'green':'amber'}">${pct}%</span></div><div>源表自带成本价：<strong>${num(DATA.filter(r=>r.cost!==null).length)}</strong> 笔</div></div><div style="background:#f3f4f6;border-radius:4px;height:9px;margin-top:10px"><div style="background:#059669;height:100%;border-radius:4px;width:${pct}%"></div></div>`;
+  $('profitNote').innerHTML=costMap.length?'<strong>成本数据已导入。</strong> 毛利 = 实际收款 − 成本（按明细逐行匹配，每行计 1 件）；退货按实际收款负值冲减。未匹配成本的记录成本按 0 计并单列。':'<strong>注意：</strong>源表「成本价 / 毛利 / 毛利率」列几乎全空，且无单价/数量字段，无法直接计算利润。请在下方导入成本价数据（按产品明细或品牌）后查看月销售利润。';
+  runProfit();
+}
+function lookupCost(r){
+  if(r.cost!==null&&r.cost!==undefined)return Number(r.cost);
+  if(costMap[r.product]!==undefined)return Number(costMap[r.product]);
+  if(r.brand&&costMap[r.brand]!==undefined)return Number(costMap[r.brand]);
+  if(r.category&&costMap[r.category]!==undefined)return Number(costMap[r.category]);
+  return null;
+}
+function parseCostText(text){
+  const m={};
+  text.split(/\r?\n/).forEach(line=>{
+    const t=line.trim();if(!t||t.startsWith('#'))return;
+    const i=t.lastIndexOf(',');if(i<0)return;
+    const k=t.slice(0,i).trim(),v=t.slice(i+1).trim();
+    const n=Number(v.replace(/[¥,]/g,''));
+    if(k&&!isNaN(n))m[k]=n;
+  });
+  return m;
+}
+$('costApply').onclick=()=>{const m=parseCostText($('costInput').value);if(!Object.keys(m).length){toast('未解析到有效成本规则');return;}costMap={...costMap,...m};localStorage.setItem('haishi_cost_map',JSON.stringify(costMap));updateCostUI();toast(`已应用 ${Object.keys(m).length} 条成本规则`);};
+$('costClear').onclick=()=>{costMap={};localStorage.removeItem('haishi_cost_map');updateCostUI();toast('已清空成本数据');};
+$('costFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('costInput').value=rd.result;toast('文件已载入，请点击「应用成本数据」');};rd.readAsText(f,'UTF-8');};
+let profitRows=[];
+function runProfit(){
+  const m=new Map();
+  DATA.filter(validMonth).forEach(r=>{
+    if(!m.has(r.month))m.set(r.month,[]);m.get(r.month).push(r);
+  });
+  profitRows=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([month,rs])=>{
+    let cost=0,matched=0;
+    rs.forEach(r=>{const c=lookupCost(r);if(c!==null){cost+=c;matched++;}});
+    const sale=sum(rs,amount);
+    return {month,sale,cost,profit:sale-cost,rate:sale?((sale-cost)/sale*100):0,matched,unmatched:rs.length-matched};
+  });
+  $('profitBody').innerHTML=profitRows.map(p=>`<tr><td><strong>${p.month}</strong></td><td class="num">${money(p.sale)}</td><td class="num">${money(p.cost)}</td><td class="num" style="color:${p.profit>=0?'var(--green)':'var(--red)'}">${money(p.profit)}</td><td class="num">${p.rate.toFixed(1)}%</td><td class="num">${num(p.matched)}</td><td class="num">${num(p.unmatched)}</td></tr>`).join('');
+}
+$('profitExport').onclick=()=>exportCSV('月销售利润',['月份','销售额','成本','毛利','毛利率','已匹配笔数','未匹配笔数'],profitRows.map(p=>[p.month,p.sale,p.cost,p.profit,p.rate.toFixed(2)+'%',p.matched,p.unmatched]));
+updateCostUI();
+
+/* ---------- 明细查询 ---------- */
+let detailResult=[],page=1,pageSize=50;
+function runDetail(){
+  const kw=$('dKw').value.trim().toLowerCase(),from=$('dMonthFrom').value.trim(),to=$('dMonthTo').value.trim();
+  const v=k=>$(k).value;
+  detailResult=DATA.filter(r=>{
+    if(kw&&![r.customer,r.contact,r.phone,r.address,r.product,r.orderNo,r.serial,r.express].some(x=>(x||'').toLowerCase().includes(kw)))return false;
+    if(from&&(!r.month||r.month<from))return false;
+    if(to&&(!r.month||r.month>to))return false;
+    if(v('dSrc')&&r.src!==v('dSrc'))return false;
+    if(v('dBrand')&&r.brand!==v('dBrand'))return false;
+    if(v('dShop')&&r.shop!==v('dShop'))return false;
+    if(v('dCustomer')&&r.customer!==v('dCustomer'))return false;
+    if(v('dCustomerCategory')&&custCategoryOf(r)!==v('dCustomerCategory'))return false;
+    if(v('dOwner')&&r.owner!==v('dOwner'))return false;
+    if(v('dReturn')==='yes'&&!r.returned)return false;
+    if(v('dReturn')==='no'&&r.returned)return false;
+    return true;
+  }).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  page=1;renderDetail();
+}
+function renderDetail(){
+  const total=detailResult.length,pages=Math.max(1,Math.ceil(total/pageSize));
+  const rows=detailResult.slice((page-1)*pageSize,page*pageSize);
+  $('detailBody').innerHTML=rows.map(r=>`<tr><td>${r.date||'—'}</td><td>${esc(r.src)}</td><td style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${esc(r.shop||'—')}</td><td>${esc(r.brand||'—')}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(r.product||'—')}</td><td style="max-width:180px;overflow:hidden;text-overflow:ellipsis" title="${esc(r.serial||'')}">${r.serial?`<button class="btn ghost sm" data-sn="${esc(r.serial)}">${esc(r.serial)}</button>`:'—'}</td><td style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${esc(r.customer||'—')}</td><td>${custCategoryOf(r)?`<span class="tag blue">${esc(custCategoryOf(r))}</span>`:'—'}</td><td>${esc(r.contact||'—')}</td><td>${esc(r.owner||'—')}</td><td class="num"${r.amountNote?' title="'+esc(r.amountNote)+'"':''}>${money(amount(r))}</td><td>${r.returned?'<span class="tag red">是</span>':'—'}</td></tr>`).join('')||'<tr><td colspan="12" class="empty">无匹配数据</td></tr>';
+  $('detailBody').querySelectorAll('button[data-sn]').forEach(b=>b.onclick=()=>showSerialTrace(b.dataset.sn));
+  $('detailInfo').textContent=`共 ${num(total)} 条，销售额合计 ${money(sum(detailResult,amount))}`;
+  $('detailPager').textContent=`第 ${page} / ${pages} 页`;
+  $('prevPage').disabled=page<=1;$('nextPage').disabled=page>=pages;
+}
+$('detailRun').onclick=runDetail;
+$('prevPage').onclick=()=>{if(page>1){page--;renderDetail();}};
+$('nextPage').onclick=()=>{const pages=Math.max(1,Math.ceil(detailResult.length/pageSize));if(page<pages){page++;renderDetail();}};
+$('detailExport').onclick=()=>exportCSV('销售明细',['日期','来源','店铺','品牌','产品','SN号','客户','客户分类','联系人','责任人','实际收款','是否退货'],detailResult.map(r=>[r.date,r.src,r.shop,r.brand,r.product,r.serial||'',r.customer,custCategoryOf(r),r.contact,r.owner,amount(r),r.returned?'是':'否']));
+runDetail();
+
+/* ---------- 入仓查询 ---------- */
+// 入仓数据统一取 Excel 数据源（SOURCE_DATA），与关联表格实时同步
+let WH = SOURCE_DATA.filter(r=>r.src==='入仓');
+['whCustomer','whBiz','whShop','whBrand','whCategory','whProduct','whOwner'].forEach((id,i)=>{
+  const key=['customer','bizType','shop','brand','category','product','owner'][i];
+  fillSelect(id,uniq(WH.map(r=>r[key])));
+});
+$('whCards').innerHTML=[
+  ['入仓记录数',num(WH.length),'仅「入仓」来源'],
+  ['有序列号',num(WH.filter(r=>r.serial).length),num(uniq(WH.map(r=>r.serial)).length)+' 个唯一序列号'],
+  ['仓库数',num(uniq(WH.map(r=>r.customer)).length),'客户名称实为仓库'],
+  ['涉及产品',num(uniq(WH.map(r=>r.product)).length),'']
+].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="sub">${c[2]}</div></div>`).join('');
+
+let whResult=[],whPage=1;
+const whSize=50;
+function runWH(){
+  const v=k=>$(k).value;
+  const serial=v('whSerial').trim().toLowerCase();
+  const from=v('whDateFrom').trim(),to=v('whDateTo').trim();
+  whResult=WH.filter(r=>{
+    if(serial && !(r.serial||'').toLowerCase().includes(serial))return false;
+    if(v('whCustomer')&&r.customer!==v('whCustomer'))return false;
+    if(v('whBiz')&&r.bizType!==v('whBiz'))return false;
+    if(v('whShop')&&r.shop!==v('whShop'))return false;
+    if(v('whBrand')&&r.brand!==v('whBrand'))return false;
+    if(v('whCategory')&&r.category!==v('whCategory'))return false;
+    if(v('whProduct')&&r.product!==v('whProduct'))return false;
+    if(v('whOwner')&&r.owner!==v('whOwner'))return false;
+    if(from&&(!r.date||r.date<from))return false;
+    if(to&&(!r.date||r.date>to))return false;
+    return true;
+  }).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  whPage=1;renderWH();
+}
+function renderWH(){
+  const total=whResult.length,pages=Math.max(1,Math.ceil(total/whSize));
+  const rows=whResult.slice((whPage-1)*whSize,whPage*whSize);
+  $('whBody').innerHTML=rows.map((r,i)=>`<tr><td>${r.date||'—'}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(r.customer||'—')}</td><td style="max-width:160px;overflow:hidden;text-overflow:ellipsis">${esc(r.shop||'—')}</td><td>${esc(r.bizType||'—')}</td><td>${esc(r.brand||'—')}</td><td>${esc(r.category||'—')}</td><td>${esc(r.product||'—')}</td><td>${r.serial?`<button class="btn ghost sm" data-s="${esc(r.serial)}" title="查看流转轨迹">${esc(r.serial)}</button>`:'—'}</td><td>${esc(r.owner||'—')}</td><td>${esc(r.express||'—')}</td><td><button class="btn ghost sm" data-i="${(whPage-1)*whSize+i}">详情</button></td></tr>`).join('')||'<tr><td colspan="11" class="empty">无匹配入仓记录</td></tr>';
+  $('whInfo').textContent=`共 ${num(total)} 条入仓记录`;
+  $('whPager').textContent=`第 ${whPage} / ${pages} 页`;
+  $('whPrev').disabled=whPage<=1;$('whNext').disabled=whPage>=pages;
+  $('whBody').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>showWHDetail(whResult[+b.dataset.i]));
+  $('whBody').querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>showSerialTrace(b.dataset.s));
+}
+function showWHDetail(r){
+  $('modalTitle').textContent='入仓记录详情';
+  $('modalBody').innerHTML=`<div class="kv"><div><span>发货日期</span><strong>${r.date||'—'}</strong></div><div><span>仓库</span><strong>${esc(r.customer||'—')}</strong></div><div><span>店铺</span><strong>${esc(r.shop||'—')}</strong></div><div><span>发货类别</span><strong>${esc(r.bizType||'—')}</strong></div><div><span>品牌</span><strong>${esc(r.brand||'—')}</strong></div><div><span>产品大类</span><strong>${esc(r.category||'—')}</strong></div><div><span>产品明细</span><strong>${esc(r.product||'—')}</strong></div><div><span>产品序列号</span><strong>${esc(r.serial||'—')}</strong></div><div><span>责任人</span><strong>${esc(r.owner||'—')}</strong></div><div><span>快递单号</span><strong>${esc(r.express||'—')}</strong></div><div><span>付款方式</span><strong>${esc(r.payMethod||'—')}</strong></div><div><span>实际收款</span><strong>${money(amount(r))}</strong></div></div>`;
+  $('modalMask').classList.add('show');
+}
+function showSerialTrace(serial){
+  const seen=new Set();
+  const related=[...DATA,...SOURCE_DATA.filter(r=>r.src==='入仓')].filter(r=>{
+    if(!r.serial||r.serial!==serial)return false;
+    const k=[r.date,r.src,r.customer,r.product,r.serial,r.amount].join('|');
+    if(seen.has(k))return false;seen.add(k);return true;
+  });
+  $('modalTitle').textContent='序列号流转轨迹：'+serial;
+  $('modalBody').innerHTML=`<p class="hint" style="margin-bottom:12px">该序列号共涉及 <strong>${related.length}</strong> 条记录${related.length>1?'（含入仓与销售环节）':''}</p><div class="table-wrap"><table><thead><tr><th>日期</th><th>来源</th><th>店铺</th><th>产品</th><th>仓库/客户</th><th class="num">金额</th><th>退货</th></tr></thead><tbody>${related.sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(r=>`<tr><td>${r.date||'—'}</td><td><span class="tag ${r.src==='入仓'?'amber':'blue'}">${esc(r.src)}</span></td><td>${esc(r.shop||'—')}</td><td>${esc(r.product||'—')}</td><td>${esc(r.customer||'—')}</td><td class="num">${money(amount(r))}</td><td>${r.returned?'<span class="tag red">是</span>':'—'}</td></tr>`).join('')}</tbody></table></div>`;
+  $('modalMask').classList.add('show');
+}
+$('whRun').onclick=runWH;
+$('whPrev').onclick=()=>{if(whPage>1){whPage--;renderWH();}};
+$('whNext').onclick=()=>{const pages=Math.max(1,Math.ceil(whResult.length/whSize));if(whPage<pages){whPage++;renderWH();}};
+$('whExport').onclick=()=>exportCSV('入仓记录',['发货日期','仓库','店铺','发货类别','品牌','产品大类','产品明细','产品序列号','责任人','快递单号'],whResult.map(r=>[r.date,r.customer,r.shop,r.bizType,r.brand,r.category,r.product,r.serial,r.owner,r.express]));
+runWH();
+
+/* ---------- 关联数据表格 ---------- */
+const LINK_STORE='haishi_linked_tables';
+let linkedTables={};
+try{linkedTables=JSON.parse(localStorage.getItem(LINK_STORE)||'{}');}catch(e){linkedTables={};}
+function saveLinked(){localStorage.setItem(LINK_STORE,JSON.stringify(linkedTables));}
+const SALES_FIELDS={customer:'客户名称',contact:'联系人',phone:'电话',address:'地址',shop:'店铺',brand:'品牌',category:'产品大类',product:'产品明细',serial:'产品序列号',orderNo:'订单号',owner:'责任人',month:'月份',src:'来源',express:'快递单号'};
+function getTable(name){return name==='__sales__'?DATA:(linkedTables[name]||[]);}
+function getFields(name){
+  if(name==='__sales__')return Object.keys(SALES_FIELDS);
+  const rows=getTable(name);return rows.length?Object.keys(rows[0]):[];
+}
+function fieldLabel(name,key){return name==='__sales__'?(SALES_FIELDS[key]||key):key;}
+function refreshTableOptions(){
+  const opts=['__sales__',...Object.keys(linkedTables)];
+  [['linkLeft','linkRight']].forEach(([id])=>{
+    const el=$(id),cur=el.value;
+    el.innerHTML='<option value="__sales__">内置销售数据</option>'+Object.keys(linkedTables).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    el.value=opts.includes(cur)?cur:'__sales__';
+  });
+  renderTableList();updateKeyOptions();
+}
+function renderTableList(){
+  const names=Object.keys(linkedTables);
+  $('linkTableCount').textContent=names.length+' 张表';
+  $('linkTableList').innerHTML=names.length?names.map(n=>{
+    const t=linkedTables[n];const cols=Object.keys(t[0]||{});
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><div><strong>${esc(n)}</strong><div class="hint">${num(t.length)} 行 · ${cols.length} 列 · ${esc(cols.slice(0,4).join(' / '))}${cols.length>4?' …':''}</div></div><div style="display:flex;gap:5px"><button class="btn ghost sm" data-preview="${esc(n)}">预览</button><button class="btn ghost sm" data-del="${esc(n)}">删除</button></div></div>`;
+  }).join(''):'<div class="empty" style="padding:20px">尚未导入表格</div>';
+  $('linkTableList').querySelectorAll('button[data-preview]').forEach(b=>b.onclick=()=>previewTable(b.dataset.preview));
+  $('linkTableList').querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>{delete linkedTables[b.dataset.del];saveLinked();refreshTableOptions();toast('已删除表格：'+b.dataset.del);});
+}
+function previewTable(name){
+  const t=getTable(name),cols=Object.keys(t[0]||{});
+  $('modalTitle').textContent='表格预览：'+name;
+  $('modalBody').innerHTML=`<p class="hint" style="margin-bottom:10px">共 ${num(t.length)} 行 · ${cols.length} 列，显示前 100 行</p><div class="table-wrap" style="max-height:480px"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.slice(0,100).map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c]==null?'':r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  $('modalMask').classList.add('show');
+}
+function updateKeyOptions(){
+  [['linkLeft','linkLeftKey'],['linkRight','linkRightKey']].forEach(([selId,keyId])=>{
+    const t=$(selId).value,fields=getFields(t),el=$(keyId),cur=el.value;
+    el.innerHTML=fields.map(f=>`<option value="${esc(f)}">${esc(fieldLabel(t,f))}</option>`).join('');
+    if(fields.includes(cur))el.value=cur;
+  });
+}
+$('linkLeft').onchange=updateKeyOptions;
+$('linkRight').onchange=updateKeyOptions;
+$('linkImport').onclick=()=>{
+  const file=$('linkFile').files[0];
+  if(!file){toast('请先选择文件');return;}
+  let name=$('linkName').value.trim()||file.name.replace(/\.[^.]+$/,'');
+  if(linkedTables[name]&&!confirm('表格「'+name+'」已存在，是否覆盖？'))return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
+      if(!rows.length){toast('表格为空');return;}
+      linkedTables[name]=rows;saveLinked();
+      $('linkName').value='';$('linkFile').value='';
+      $('linkImportStatus').textContent=`已导入「${name}」：${rows.length} 行，${Object.keys(rows[0]).length} 列`;
+      refreshTableOptions();toast('导入成功：'+name);
+    }catch(err){$('linkImportStatus').textContent='导入失败：'+err.message;toast('导入失败');}
+  };
+  reader.readAsArrayBuffer(file);
+};
+let linkResult=[];let linkPage=1;const linkSize=50;let linkCols=[];
+function normKey(v){return v==null?'':String(v).trim().toLowerCase();}
+function runLink(){
+  const lt=$('linkLeft').value,rt=$('linkRight').value;
+  const lk=$('linkLeftKey').value,rk=$('linkRightKey').value;
+  const left=getTable(lt),right=getTable(rt),mode=$('linkMode').value;
+  const idx=new Map();
+  right.forEach(r=>{const k=normKey(r[rk]);if(!idx.has(k))idx.set(k,[]);idx.get(k).push(r);});
+  const lcols=getFields(lt),rcols=getFields(rt);
+  const cols=[...lcols.map(c=>({t:'L',k:c})),...rcols.map(c=>({t:'R',k:c}))];
+  linkResult=[];
+  left.forEach(l=>{
+    const matches=idx.get(normKey(l[lk]))||[];
+    if(!matches.length){if(mode==='left'){const o={};lcols.forEach(c=>o['L|'+c]=l[c]);rcols.forEach(c=>o['R|'+c]=null);o.__matched=false;linkResult.push(o);}return;}
+    matches.forEach(r=>{const o={};lcols.forEach(c=>o['L|'+c]=l[c]);rcols.forEach(c=>o['R|'+c]=r[c]);o.__matched=true;linkResult.push(o);});
+  });
+  $('linkHead').innerHTML=cols.map(c=>`<th>${c.t==='L'?'A':'B'} · ${esc(fieldLabel(c.t==='L'?lt:rt,c.k))}</th>`).join('');
+  linkPage=1;renderLink();
+  const matched=linkResult.filter(r=>r.__matched).length;
+  $('linkInfo').textContent=`关联结果 ${num(linkResult.length)} 行（匹配 ${num(matched)} 行）`;
+  linkCols=cols;
+}
+function renderLink(){
+  const total=linkResult.length,pages=Math.max(1,Math.ceil(total/linkSize));
+  const rows=linkResult.slice((linkPage-1)*linkSize,linkPage*linkSize);
+  $('linkBody').innerHTML=rows.map(r=>'<tr>'+linkCols.map(c=>{
+    let v=r['L|'+c.k]!==undefined?r['L|'+c.k]:r['R|'+c.k];
+    if(c.t==='R'&&!r.__matched)v=null;
+    return `<td${v==null||v===''?' style="color:#cbd5e1"':''}>${esc(v==null?'—':v)}</td>`;
+  }).join('')+'</tr>').join('')||'<tr><td class="empty">无关联结果</td></tr>';
+  $('linkPager').textContent=`第 ${linkPage} / ${pages} 页`;
+  $('linkPrev').disabled=linkPage<=1;$('linkNext').disabled=linkPage>=pages;
+}
+$('linkRun').onclick=runLink;
+$('linkPrev').onclick=()=>{if(linkPage>1){linkPage--;renderLink();}};
+$('linkNext').onclick=()=>{const pages=Math.max(1,Math.ceil(linkResult.length/linkSize));if(linkPage<pages){linkPage++;renderLink();}};
+$('linkExport').onclick=()=>exportCSV('关联结果',linkCols.map(c=>(c.t==='L'?'A_':'B_')+c.k),linkResult.map(r=>linkCols.map(c=>r['L|'+c.k]!==undefined?r['L|'+c.k]:r['R|'+c.k])));
+refreshTableOptions();
+
+/* ---------- 数据管理 ---------- */
+$('dmQuickLoad').onclick=()=>{
+  if(!ORDER_DATA.length){toast('内置完整数据为空');return;}
+  if(!confirm('将用内置的订单数据替换当前 '+DATA.length+' 条数据，并重建所有报表。继续？'))return;
+  $('dmQuickStatus').textContent='正在加载 '+ORDER_DATA.length+' 条完整数据…';
+  localStorage.setItem(MAIN_STORE,JSON.stringify(ORDER_DATA));
+  localStorage.setItem(VERSION_STORE,DATA_VERSION);
+  toast('已加载完整数据，正在重建报表…');
+  setTimeout(()=>location.reload(),500);
+};
+$('dmDedup').onclick=()=>{
+  if(!DATA.length){toast('当前数据为空');return;}
+  const seen=new Set();const out=[];
+  DATA.forEach(r=>{
+    const sig=JSON.stringify(Object.keys(r).sort().map(k=>[k,r[k]]));
+    if(seen.has(sig))return;
+    seen.add(sig);out.push(r);
+  });
+  const removed=DATA.length-out.length;
+  if(!removed){toast('未发现重复记录');$('dmQuickStatus').textContent='已检查 '+DATA.length+' 条，无重复';return;}
+  if(!confirm('检测到 '+removed+' 条完全重复记录（所有字段一致），去重后保留 '+out.length+' 条。是否应用？'))return;
+  localStorage.setItem(MAIN_STORE,JSON.stringify(out));
+  toast('已去重 '+removed+' 条，正在重建报表…');
+  setTimeout(()=>location.reload(),500);
+};
+$('dmFixAmounts').onclick=()=>{
+  if(!DATA.length){toast('当前数据为空');return;}
+  const res=dedupeAmounts(DATA.map(r=>({...r})));
+  const before=sum(DATA,amount),after=sum(res.rows,amount);
+  if(!res.fixed&&!res.months){toast('未发现重复计价的金额');$('dmQuickStatus').textContent='已检查 '+DATA.length+' 条，金额口径正常';return;}
+  if(!confirm('检测到 '+res.fixed+' 条明细重复计入单据金额'+(res.months?'，并为 '+res.months+' 条补齐月份':'')+'。\n销售额将从 '+money(before)+' 修正为 '+money(after)+'。是否应用？'))return;
+  localStorage.setItem(MAIN_STORE,JSON.stringify(res.rows));
+  localStorage.setItem(VERSION_STORE,DATA_VERSION);
+  toast('已修正 '+res.fixed+' 条重复金额，正在重建报表…');
+  setTimeout(()=>location.reload(),500);
+};
+const FIELDS_DESC=[
+  ['date','发货日期','YYYY-MM-DD'],
+  ['month','月份','YYYY-MM，可由 date 自动生成'],
+  ['owner','责任人','文本'],
+  ['bizType','发货类别','文本'],
+  ['shop','所属店铺','文本'],
+  ['category','产品大类','文本'],
+  ['brand','品牌','文本'],
+  ['product','产品明细','文本'],
+  ['returned','是否退货','true/false'],
+  ['cost','成本价','数值'],
+  ['amount','实际收款','数值'],
+  ['customer','客户名称','文本'],
+  ['customerCategory','客户分类','文本，如 电商客户 / 经销商 / 直营'],
+  ['contact','联系人','文本'],
+  ['phone','电话','文本'],
+  ['address','地址','文本'],
+  ['orderNo','订单号','文本'],
+  ['billNo','单据号','文本，金额按此字段只计一次'],
+  ['serial','产品序列号','文本'],
+  ['express','快递单号','文本'],
+  ['payDate','收款日期','YYYY-MM-DD'],
+  ['payMethod','付款方式','文本'],
+  ['src','来源','文本，如 入仓 / Histone京东自营旗舰店'],
+  ['dataSource','数据源','订单明细 / 原始销售表']
+];
+function renderDMCards(){
+  const months=uniq(DATA.map(r=>r.month));
+  const total=sum(DATA,amount);
+  $('dmCards').innerHTML=[
+    ['当前主数据条数',num(DATA.length),DATA.length?'已加载到全部报表':'数据为空'],
+    ['销售额合计',money(total),'按实际收款'],
+    ['覆盖月份',num(months.length),months.length?months[0]+' ~ '+months[months.length-1]:'—'],
+    ['数据来源',num(uniq(DATA.map(r=>r.src)).length),uniq(DATA.map(r=>r.src)).slice(0,3).join('/')||'—']
+  ].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="sub">${c[2]}</div></div>`).join('');
+  $('dmFields').innerHTML='<div class="table-wrap" style="max-height:260px"><table><thead><tr><th>字段名</th><th>含义</th><th>格式</th></tr></thead><tbody>'+FIELDS_DESC.map(f=>`<tr><td><code>${f[0]}</code></td><td>${f[1]}</td><td>${f[2]}</td></tr>`).join('')+'</tbody></table></div>';
+  renderDiagnose();
+}
+function renderDiagnose(){
+  const keys=['date','month','amount','cost','customer','customerCategory','product','brand','shop','owner','serial'];
+  const names={date:'日期',month:'月份',amount:'销售额',cost:'成本价',customer:'客户',customerCategory:'客户分类',product:'产品',brand:'品牌',shop:'店铺',owner:'责任人',serial:'序列号'};
+  const html=keys.map(k=>{
+    const vals=DATA.map(r=>r[k]).filter(v=>v!==null&&v!==undefined&&v!=='');
+    const pct=DATA.length?(vals.length/DATA.length*100).toFixed(0):0;
+    const example=vals.length?String(vals.slice(0,3).join(' / ')).slice(0,60):'—';
+    const critical=(k==='amount'&&vals.length===0);
+    return `<tr${critical?' style="background:#fef2f2"':''}><td>${names[k]} <code>${k}</code></td><td class="num">${num(vals.length)} / ${num(DATA.length)} <span class="tag ${pct>80?'green':pct>0?'amber':'red'}">${pct}%</span></td><td style="max-width:280px;overflow:hidden;text-overflow:ellipsis">${esc(example)}</td></tr>`;
+  }).join('');
+  const warn=DATA.length&&DATA.every(r=>!r.amount)?'<div class="note warn" style="margin-top:12px"><strong>⚠ 检测到所有记录的销售额均为空！</strong> 请用上方「字段映射」指定源表中的金额列（如"销售额"实际列名叫"回款额"则填入），重新导入即可。</div>':'';
+  $('dmDiagnose').innerHTML='<div class="table-wrap"><table><thead><tr><th>字段</th><th class="num">非空记录</th><th>示例值</th></tr></thead><tbody>'+html+'</tbody></table></div>'+warn;
+}
+renderDMCards();
+
+// 自动探测金额列：扫描所有列，找出数值占比高、含非零值的列
+function detectAmountColumn(rows){
+  if(!rows.length)return null;
+  const cols=Object.keys(rows[0]);
+  const candidates=[];
+  cols.forEach(col=>{
+    const vals=rows.slice(0,200).map(r=>r[col]).filter(v=>v!==null&&v!==undefined&&v!=='');
+    if(!vals.length)return;
+    let numeric=0,nonzero=0,sum=0;
+    vals.forEach(v=>{
+      const s=String(v).replace(/[¥￥$,元\s]/g,'');
+      const n=Number(s);
+      if(!isNaN(n)){numeric++;if(n!==0){nonzero++;sum+=Math.abs(n);}}
+    });
+    const numRate=numeric/vals.length;
+    const nzRate=nonzero/vals.length;
+    const nameBonus=/金额|收款|销售|收入|货款|回款|价|amount|sales|total|revenue|price/i.test(col)?1:0;
+    // 强排除：日期/时间/编号/数量等非金额列
+    const namePenalty=/日期|时间|date|月份|数量|件数|num|qty|count|电话|手机|phone|sn|serial|单号|序号|id$|年|月$/i.test(col)?1:0;
+    // 检测是否为 Excel 日期序列号（数值集中在 20000~60000，即 1954~2064 年）
+    const dateLike=vals.filter(v=>{const n=Number(String(v).replace(/[^\d.]/g,''));return n>20000&&n<60000;}).length/vals.length;
+    if(namePenalty||dateLike>0.6)return;
+    if(numRate>0.5&&nzRate>0.05){
+      candidates.push({col,score:numRate*2+nzRate+nameBonus+(sum>0?0.5:0)});
+    }
+  });
+  candidates.sort((a,b)=>b.score-a.score);
+  return candidates.length?candidates[0].col:null;
+}
+function normalizeRows(rows,customMap){
+  if(!Array.isArray(rows))throw new Error('数据必须是数组');
+  customMap=customMap||{};
+  // 自动探测金额列（当用户未手动指定映射时）
+  if(!Object.values(customMap).includes('amount')){
+    const detected=detectAmountColumn(rows);
+    if(detected)customMap[detected]='amount';
+  }
+  const keys=['src','date','month','owner','bizType','shop','category','brand','product','returned','cost','amount','customer','customerCategory','contact','phone','address','orderNo','billNo','serial','express','payDate','payMethod','amountNote','dataSource'];
+  // 常见中文表头别名映射（含多种金额/客户分类写法）
+  const alias={
+    '发货日期':'date','日期':'date','销售日期':'date','下单日期':'date','时间':'date','责任人':'owner','业务员':'owner','姓名':'owner','制单人':'owner','单据号':'billNo','单据编号':'billNo','单据号码':'billNo','billNo':'billNo','单据类型':'bizType','仓库':'address',
+    '所属店铺':'shop','店铺':'shop','店铺名称':'shop','门店':'shop',
+    '发货产品大类':'category','产品大类':'category','类别':'category','品牌':'brand','发货产品明细':'product','产品明细':'product','产品名称':'product','商品名称':'product','商品':'product',
+    '总金额':'amount','总数量':null,'数量':null,'单价':null,
+    '是否退货':'returned','退货':'returned','成本价':'cost','成本':'cost','进价':'cost',
+    '实际收款':'amount','金额':'amount','销售额':'amount','销售金额':'amount','销售总额':'amount','收款金额':'amount','收款':'amount','实收金额':'amount','实收':'amount','收入':'amount','销售收入':'amount','成交金额':'amount','订单金额':'amount','总价':'amount','合计':'amount','总计':'amount','价税合计':'amount','含税金额':'amount','amount':'amount',' Amount':'amount','sales':'amount','Sales':'amount','total':'amount','Total':'amount','price':'amount','Price':'amount',
+    '销售价':'amount','零售价':'amount','批发价':'amount','成交价':'amount','实付金额':'amount','付款金额':'amount','支付金额':'amount','回款金额':'amount','回款':'amount','实际回款':'amount','实际回款金额':'amount','实回款':'amount','本期回款':'amount','回款额':'amount','到账金额':'amount','发票金额':'amount','开单金额':'amount','金额(元)':'amount','金额（元）':'amount','销售额(元)':'amount','销售金额（元）':'amount','金额合计':'amount','小计':'amount','小记':'amount','售价':'amount','货款':'amount','Amount':'amount','TOTAL':'amount','Total Amount':'amount','Revenue':'amount','revenue':'amount','Subtotal':'amount','subtotal':'amount',
+    '客户名称':'customer','客户':'customer','客户名':'customer','公司名称':'customer','单位名称':'customer','Customer':'customer',
+    '客户分类':'customerCategory','客户类别':'customerCategory','客户类型':'customerCategory','客户等级':'customerCategory','客户分级':'customerCategory','客户标签':'customerCategory','customerCategory':'customerCategory',
+    '联系人':'contact','联系电话':'phone','电话':'phone','手机':'phone','手机号':'phone','地址':'address','收货地址':'address','订单号':'orderNo','产品序列号':'serial','序列号':'serial','sn':'serial','SN':'serial',
+    '快递单号':'express','收款日期':'payDate','付款方式':'payMethod','支付方式':'payMethod','来源':'src','src':'src','数据源':'dataSource','dataSource':'dataSource'
+  };
+  // 用户自定义映射优先（用户指定的列名直接映射到目标字段）
+  Object.keys(customMap).forEach(srcName=>{
+    if(srcName&&customMap[srcName]&&keys.includes(customMap[srcName]))alias[srcName]=customMap[srcName];
+  });
+  return rows.map(r=>{
+    const o={};
+    keys.forEach(k=>o[k]=null);
+    // 模糊推断：精确别名未命中时按关键词猜测
+    const guess=k=>{
+      const s=String(k).trim();
+      if(/^单价$|^进价$|^成本价$/.test(s))return null; // 单价留给单价×数量推算
+      if(/金额|收款|收入|销售额|货款|回款|售价|小计|amount|sales|revenue|total|price/i.test(s))return 'amount';
+      if(/客户分类|客户类别|客户类型|客户等级|客户分级/.test(s))return 'customerCategory';
+      if(/客户|单位名称|公司名称/.test(s))return 'customer';
+      if(/日期|时间|date/i.test(s))return 'date';
+      if(/产品|商品|product/i.test(s))return 'product';
+      if(/成本|进价|cost/i.test(s))return 'cost';
+      if(/序列号|serial|sn$/i.test(s))return 'serial';
+      if(/店铺|门店|shop/i.test(s))return 'shop';
+      if(/品牌|brand/i.test(s))return 'brand';
+      if(/责任人|业务员|销售员|owner/i.test(s))return 'owner';
+      if(/电话|手机|phone/i.test(s))return 'phone';
+      if(/地址|address/i.test(s))return 'address';
+      return null;
+    };
+    Object.keys(r).forEach(k=>{
+      let kk=alias[k]||alias[String(k).trim()];
+      if(!kk)kk=guess(k);
+      if(kk&&keys.includes(kk)&&o[kk]===null)o[kk]=r[k];
+    });
+    // 只有「单据号」而无「订单号」时，用单据号补足订单数统计
+    if(!o.orderNo&&o.billNo)o.orderNo=o.billNo;
+    if(!o.date&&o['日期'])o.date=o['日期'];
+    // 日期标准化
+    const nd=v=>{
+      if(v==null||v==='')return null;
+      if(typeof v==='number')return new Date(Date.UTC(1899,11,30)+v*86400000).toISOString().slice(0,10);
+      const s=String(v).trim();
+      let m=s.match(/^(\d{4})[\/\-\.](\d{1,2})(?:[\/\-\.](\d{1,2}))?/);
+      if(m)return `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]||1).padStart(2,'0')}`;
+      return null;
+    };
+    // 处理"月份"列（值如 11 / 2026-11 / 2026年11月）
+    if(!o.month&&r['月份']!=null){
+      let mv=String(r['月份']).trim();
+      let mm=mv.match(/(\d{4})[\-\/年](\d{1,2})/);
+      if(mm)o.month=mm[1]+'-'+String(mm[2]).padStart(2,'0');
+      else if(/^\d{1,2}$/.test(mv)){
+        const now=new Date();o.month=now.getFullYear()+'-'+mv.padStart(2,'0');
+      }
+    }
+    o.date=nd(o.date);o.payDate=nd(o.payDate);
+    if(o.date&&!o.month)o.month=o.date.slice(0,7);
+    if(o.month)o.month=String(o.month).slice(0,7);
+    const nn=v=>{
+      if(v==null||v==='')return null;
+      if(typeof v==='number')return isNaN(v)?null:v;
+      let s=String(v).trim();
+      if(!s)return null;
+      // 全角转半角
+      s=s.replace(/[\uFF10-\uFF19]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[，]/g,',').replace(/[．]/g,'.').replace(/[－]/g,'-').replace(/[（]/g,'(').replace(/[）]/g,')');
+      let neg=false;
+      if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1);}
+      // 去除货币符号、单位、空格、千分位
+      s=s.replace(/[¥￥$€£元RMBrmb\s,]/g,'');
+      // 提取数字（含小数、负号）
+      const m=s.match(/-?\d+\.?\d*/);
+      if(!m)return null;
+      let n=Number(m[0]);
+      if(isNaN(n))return null;
+      if(neg)n=-Math.abs(n);
+      return n;
+    };
+    o.amount=nn(o.amount);o.cost=nn(o.cost);
+    // 若金额为空但存在单价/数量，尝试相乘（常见导入格式）
+    if(o.amount===null){
+      const price=nn(r['单价']||r['price']||r['Price']),qty=nn(r['数量']||r['qty']||r['Qty']||r['件数']);
+      if(price!==null&&qty!==null)o.amount=price*qty;
+    }
+    if(typeof o.returned==='string')o.returned=o.returned==='是'||o.returned.toLowerCase()==='true'||o.returned==='1';
+    else o.returned=!!o.returned;
+    if(!o.src)o.src='导入数据';
+    if(!o.dataSource)o.dataSource='导入数据';
+    // 统一店铺名大小写写法（Histone / HiStone 为同一店铺）
+    if(o.shop&&/^histone京东自营旗舰店$/i.test(String(o.shop).trim()))o.shop='HiStone京东自营旗舰店';
+    // 从店铺名推断品牌（订单明细表常无品牌列）
+    if(!o.brand&&o.shop){
+      const sh=String(o.shop).toUpperCase();
+      if(/ZKONG/.test(sh))o.brand='智控';
+      else if(/HISTONE|海石/.test(sh))o.brand='海石';
+    }
+    return o;
+  });
+}
+function collectCustomMap(){
+  const m={};
+  [['mapAmount','amount'],['mapCustomerCategory','customerCategory'],['mapCustomer','customer'],['mapDate','date'],['mapProduct','product']].forEach(([id,field])=>{
+    const v=$(id).value.trim();if(v)m[v]=field;
+  });
+  return m;
+}
+function commitData(rows,label){
+  // 导入时即按单据去重金额，避免总额在多条商品明细上重复累计
+  const fixed=dedupeAmounts(rows);rows=fixed.rows;
+  if(fixed.fixed)$('dmQuickStatus').textContent=`已自动修正 ${fixed.fixed} 条重复计价的金额${fixed.months?'，补齐 '+fixed.months+' 条月份':''}`;
+  localStorage.setItem(VERSION_STORE,DATA_VERSION);
+  const amtCount=rows.filter(r=>r.amount!==null&&!isNaN(r.amount)).length;
+  if(rows.length&&amtCount===0){
+    if(!confirm('警告：导入的 '+rows.length+' 条数据中，销售额字段全部为空！\n\n这通常是金额列名未被识别导致。建议取消导入，在「字段映射」中指定金额列后重新导入。\n\n是否仍然继续导入？'))return;
+  }
+  try{
+    localStorage.setItem(MAIN_STORE,JSON.stringify(rows));
+    toast(label+'，正在重建报表…');
+    setTimeout(()=>location.reload(),600);
+  }catch(e){
+    toast('数据量过大无法保存到浏览器：'+e.message);
+  }
+}
+$('dmExportJson').onclick=()=>{
+  const blob=new Blob([JSON.stringify(DATA,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='销售数据_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href);
+  $('dmExportStatus').textContent='已导出 '+DATA.length+' 条记录为 JSON';
+  toast('已导出 JSON');
+};
+$('dmExportCsv').onclick=()=>{
+  exportCSV('销售数据',keysOfData(),DATA.map(r=>keysOfData().map(k=>r[k])));
+  $('dmExportStatus').textContent='已导出 '+DATA.length+' 条记录为 CSV';
+};
+function keysOfData(){return ['src','date','month','owner','bizType','shop','category','brand','product','returned','cost','amount','customer','customerCategory','contact','phone','address','orderNo','billNo','serial','express','payDate','payMethod','amountNote','dataSource'];}
+$('dmClear').onclick=()=>{
+  if(!confirm('确定清空全部 '+DATA.length+' 条主数据吗？建议先导出备份。'))return;
+  localStorage.setItem(MAIN_STORE,DATA_FLAG);
+  toast('数据已清空，正在重建报表…');
+  setTimeout(()=>location.reload(),600);
+};
+$('dmReset').onclick=()=>{
+  if(!confirm('恢复内置数据？当前数据将被覆盖。'))return;
+  localStorage.removeItem(MAIN_STORE);
+  toast('正在恢复内置数据…');
+  setTimeout(()=>location.reload(),600);
+};
+$('dmApiImport').onclick=async()=>{
+  const url=$('dmApiUrl').value.trim();
+  if(!url){toast('请填写接口 URL');return;}
+  $('dmApiStatus').textContent='正在请求接口…';
+  try{
+    const res=await fetch(url,{method:'GET'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const json=await res.json();
+    let rows=Array.isArray(json)?json:(json.data||json.rows||json.list||json.records);
+    if(!Array.isArray(rows))throw new Error('接口未返回记录数组');
+    rows=normalizeRows(rows,collectCustomMap());
+    commitData(rows,'接口导入 '+rows.length+' 条');
+  }catch(e){
+    $('dmApiStatus').textContent='导入失败：'+e.message;
+    toast('接口导入失败：'+e.message);
+  }
+};
+function parseFileToRows(file,callback){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const name=file.name.toLowerCase();
+      let rows;
+      if(name.endsWith('.json')){
+        const txt=new TextDecoder().decode(e.target.result);
+        const j=JSON.parse(txt);
+        rows=Array.isArray(j)?j:(j.data||j.rows||j.list||[]);
+      }else{
+        const wb=XLSX.read(e.target.result,{type:'array'});
+        rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:null,raw:true});
+      }
+      callback(null,rows);
+    }catch(err){callback(err);}
+  };
+  reader.onerror=()=>callback(new Error('文件读取失败'));
+  reader.readAsArrayBuffer(file);
+}
+$('dmFileImport').onclick=()=>{
+  const files=Array.from($('dmFile').files||[]);
+  const text=$('dmText').value.trim();
+  if(files.length){
+    const all=[];let done=0,failed=0;
+    $('dmFileStatus').textContent=`正在读取 ${files.length} 个文件…`;
+    files.forEach(file=>parseFileToRows(file,(err,rows)=>{
+      if(err){failed++;}
+      else{all.push(...rows);}
+      done++;
+      if(done===files.length){
+        if(!all.length){$('dmFileStatus').textContent='所有文件均未解析出数据';toast('导入失败');return;}
+        const normalized=normalizeRows(all,collectCustomMap());
+        const amt=normalized.filter(r=>r.amount!==null).length;
+        $('dmFileStatus').textContent=`读取 ${files.length} 个文件：${all.length} 条，金额有效 ${amt} 条${failed?'（'+failed+' 个失败）':''}`;
+        commitData(normalized,`导入 ${normalized.length} 条（${files.length} 个文件）`);
+      }
+    }));
+  }else if(text){
+    try{
+      const rows=normalizeRows(JSON.parse(text),collectCustomMap());
+      commitData(rows,'导入 '+rows.length+' 条');
+    }catch(err){$('dmFileStatus').textContent='导入失败：'+err.message;toast('导入失败');}
+  }else{toast('请选择文件或粘贴 JSON');}
+};
+
+/* ---------- 客户分类管理 ---------- */
+function renderCatList(){
+  const entries=Object.entries(custCatMap);
+  $('catList').innerHTML=entries.length?'<div class="table-wrap" style="max-height:220px"><table><thead><tr><th>客户名称</th><th>分类</th><th></th></tr></thead><tbody>'+entries.map(([k,v])=>`<tr><td>${esc(k)}</td><td><span class="tag blue">${esc(v)}</span></td><td><button class="btn ghost sm" data-k="${esc(k)}">移除</button></td></tr>`).join('')+'</tbody></table></div>':'<div class="hint">尚无手工分类映射</div>';
+  $('catList').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{delete custCatMap[b.dataset.k];saveCustCats();renderCatList();buildCustomers();renderCustomers();toast('已移除分类');});
+}
+function loadCatText(){
+  $('catText').value=Object.entries(custCatMap).map(([k,v])=>k+','+v).join('\n');
+  $('catStatus').textContent='已载入 '+Object.keys(custCatMap).length+' 条分类映射';
+}
+$('catApply').onclick=()=>{
+  const text=$('catText').value.trim();
+  if(!text){toast('请输入分类映射');return;}
+  let n=0;
+  text.split(/\r?\n/).forEach(line=>{
+    const i=line.lastIndexOf(',');if(i<0)return;
+    const k=line.slice(0,i).trim(),v=line.slice(i+1).trim();
+    if(k&&v){custCatMap[k]=v;n++;}
+  });
+  if(!n){toast('未解析到有效映射');return;}
+  saveCustCats();
+  // 将分类写入主数据对应记录，使销售额/利润/明细报表可直接按分类统计
+  let touched=0;
+  DATA.forEach(r=>{if(custCatMap[r.customer]){r.customerCategory=custCatMap[r.customer];touched++;}});
+  try{localStorage.setItem(MAIN_STORE,JSON.stringify(DATA));}catch(e){}
+  renderCatList();buildCustomers();renderCustomers();
+  $('catStatus').textContent=`已应用 ${n} 条分类，匹配 ${touched} 条明细`;
+  toast('分类已应用');
+};
+$('catLoad').onclick=loadCatText;
+$('catExport').onclick=()=>exportCSV('客户分类映射',['客户名称','客户分类'],Object.entries(custCatMap).map(([k,v])=>[k,v]));
+loadCatText();renderCatList();
+
+/* ---------- 来源统计 ---------- */
+let srcResult=[],srcRowsAll=[];
+function getSourceRows(){
+  const ds=$('srcDataset').value;
+  return ds==='original'?SOURCE_DATA.filter(r=>r.src&&r.src!=='业务数据汇总'):DATA;
+}
+function runSource(){
+  const from=$('srcMonthFrom').value.trim(),to=$('srcMonthTo').value.trim();
+  srcRowsAll=getSourceRows().filter(r=>{
+    if(from&&(!r.month||r.month<from))return false;
+    if(to&&(!r.month||r.month>to))return false;
+    return true;
+  });
+  const m=new Map();
+  srcRowsAll.forEach(r=>{
+    const k=r.shop||r.src||'未知来源';
+    if(!m.has(k))m.set(k,[]);
+    m.get(k).push(r);
+  });
+  srcResult=[...m.entries()].map(([name,rs])=>({
+    name,count:rs.length,
+    orders:new Set(rs.map(r=>r.orderNo).filter(Boolean)).size,
+    total:sum(rs,amount),
+    ret:sum(rs.filter(r=>r.returned),amount),
+    net:sum(rs.filter(r=>!r.returned),amount),
+    rows:rs
+  })).sort((a,b)=>b.total-a.total);
+  const grand=sum(srcResult,s=>s.total);
+  $('srcBody').innerHTML=srcResult.map(s=>`<tr><td><strong>${esc(s.name)}</strong></td><td class="num">${num(s.count)}</td><td class="num">${num(s.orders)}</td><td class="num">${money(s.total)}</td><td class="num">${money(s.ret)}</td><td class="num">${money(s.net)}</td><td class="num">${grand?(s.total/grand*100).toFixed(1):'0.0'}%</td><td><button class="btn ghost sm" data-s="${esc(s.name)}">月度</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">无数据</td></tr>';
+  $('srcSummary').textContent=`${srcResult.length} 个来源 · 销售额合计 ${money(grand)}`;
+  $('srcCards').innerHTML=[
+    ['销售额合计',money(grand),'按实际收款'],
+    ['来源数',num(srcResult.length),'店铺 / 工作表'],
+    ['明细笔数',num(srcRowsAll.length),''],
+    ['订单数',num(new Set(srcRowsAll.map(r=>r.orderNo).filter(Boolean)).size),'']
+  ].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="sub">${c[2]}</div></div>`).join('');
+  bars($('srcBars'),Object.fromEntries(srcResult.map(s=>[s.name,s.total])),'#2563eb');
+  $('srcBody').querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>showSourceMonths(b.dataset.s));
+  if(srcResult.length)showSourceMonths(srcResult[0].name);
+  // 按工作表分类
+  const sm=new Map();
+  srcRowsAll.forEach(r=>{const k=sheetCategoryOf(r);if(!sm.has(k))sm.set(k,[]);sm.get(k).push(r);});
+  const sheetArr=[...sm.entries()].map(([k,rs])=>({k,count:rs.length,total:sum(rs,amount)})).sort((a,b)=>b.total-a.total);
+  $('srcSheetClass').innerHTML='<div class="table-wrap"><table><thead><tr><th>工作表</th><th class="num">明细笔数</th><th class="num">销售额</th><th class="num">占比</th></tr></thead><tbody>'+sheetArr.map(x=>`<tr><td>${esc(x.k)}</td><td class="num">${num(x.count)}</td><td class="num">${money(x.total)}</td><td class="num">${grand?(x.total/grand*100).toFixed(1):'0.0'}%</td></tr>`).join('')+'</tbody></table></div>';
+}
+function showSourceMonths(name){
+  const s=srcResult.find(x=>x.name===name);if(!s)return;
+  const m=new Map();
+  s.rows.forEach(r=>{const k=r.month||'未知';if(!m.has(k))m.set(k,[]);m.get(k).push(r);});
+  const arr=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  $('srcMonthTable').innerHTML=`<p class="hint" style="margin-bottom:8px">${esc(name)}</p><div class="table-wrap" style="max-height:260px"><table><thead><tr><th>月份</th><th class="num">笔数</th><th class="num">销售额</th></tr></thead><tbody>${arr.map(([mo,rs])=>`<tr><td>${mo}</td><td class="num">${num(rs.length)}</td><td class="num">${money(sum(rs,amount))}</td></tr>`).join('')}</tbody></table></div>`;
+}
+$('srcRun').onclick=runSource;
+$('srcDataset').onchange=runSource;
+$('srcExport').onclick=()=>exportCSV('来源统计',['店铺/来源','明细笔数','订单数','销售额','退货额','净销售额'],srcResult.map(s=>[s.name,s.count,s.orders,s.total,s.ret,s.net]));
+runSource();
+
+/* ---------- 入仓数据 ---------- */
+let WD = SOURCE_DATA.filter(r=>r.src==='入仓');
+let wdRows=[];
+function renderWDCards(){
+  $('wdCards').innerHTML=[
+    ['入仓笔数',num(WD.length),'原始表入仓记录'],
+    ['有序列号',num(WD.filter(r=>r.serial).length),num(uniq(WD.map(r=>r.serial)).length)+' 个唯一'],
+    ['仓库数',num(uniq(WD.map(r=>r.customer)).length),''],
+    ['产品种类',num(uniq(WD.map(r=>r.product)).length),'']
+  ].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="sub">${c[2]}</div></div>`).join('');
+}
+function runWD(){
+  const dim=$('wdDim').value;
+  const m=new Map();
+  WD.forEach(r=>{const k=r[dim]||'未知';if(!m.has(k))m.set(k,[]);m.get(k).push(r);});
+  wdRows=[...m.entries()].map(([k,rs])=>({k,count:rs.length,serial:rs.filter(r=>r.serial).length,products:uniq(rs.map(r=>r.product)).length,whs:uniq(rs.map(r=>r.customer)).length,rows:rs})).sort((a,b)=>b.count-a.count);
+  $('wdBody').innerHTML=wdRows.map(x=>`<tr><td><strong>${esc(x.k)}</strong></td><td class="num">${num(x.count)}</td><td class="num">${num(x.serial)}</td><td class="num">${num(x.products)}</td><td class="num">${num(x.whs)}</td></tr>`).join('');
+  const label={customer:'仓库',product:'产品',brand:'品牌',owner:'责任人',month:'月份',category:'产品大类',bizType:'发货类别'}[dim];
+  $('wdBody').dataset.dim=label;
+}
+function renderWDMonth(){
+  const m=new Map();
+  WD.forEach(r=>{const k=r.month||'未知';if(!m.has(k))m.set(k,[]);m.get(k).push(r);});
+  const arr=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  $('wdMonthChart').innerHTML='<div class="table-wrap" style="max-height:240px"><table><thead><tr><th>月份</th><th class="num">入仓笔数</th><th class="num">有序列号</th></tr></thead><tbody>'+arr.map(([k,rs])=>`<tr><td>${k}</td><td class="num">${num(rs.length)}</td><td class="num">${num(rs.filter(r=>r.serial).length)}</td></tr>`).join('')+'</tbody></table></div>';
+  bars($('wdWarehouseBars'),Object.fromEntries([...new Set(WD.map(r=>r.customer))].map(w=>[w,[...WD.filter(r=>r.customer===w)].length])),'#d97706');
+}
+renderWDCards();runWD();renderWDMonth();
+$('wdDim').onchange=runWD;
+$('wdExport').onclick=()=>exportCSV('入仓数据_按'+$('wdBody').dataset.dim,['分组','入仓笔数','有序列号','产品种类','涉及仓库'],wdRows.map(x=>[x.k,x.count,x.serial,x.products,x.whs]));
+
+/* ---------- 导出 ---------- */
+function exportCSV(name,headers,rows){
+  if(!rows.length){toast('无数据可导出');return;}
+  const cell=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`;
+  const csv='\ufeff'+[headers.map(cell).join(','),...rows.map(r=>r.map(cell).join(','))].join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.csv';a.click();URL.revokeObjectURL(a.href);
+  toast('已导出 '+name+'.csv');
+}
+$('modalClose').onclick=()=>$('modalMask').classList.remove('show');
+$('modalMask').onclick=e=>{if(e.target===$('modalMask'))$('modalMask').classList.remove('show');};
+
+/* ---------- 数据库表单（本地关系数据库 IndexedDB） ---------- */
+const BIZ_DB='haishi_biz_db',BIZ_VER=1;
+const DB_SCHEMAS={
+  customers:{label:'客户表',fields:[
+    {k:'customer',l:'客户名称',t:'text'},{k:'contact',l:'联系人',t:'text'},{k:'phone',l:'电话',t:'text'},
+    {k:'address',l:'地址',t:'text'},{k:'category',l:'客户分类',t:'text'},{k:'note',l:'备注',t:'text'}]},
+  sales:{label:'销售记录表',fields:[
+    {k:'date',l:'日期',t:'date'},{k:'month',l:'月份',t:'text'},{k:'customer',l:'客户',t:'text'},
+    {k:'shop',l:'店铺',t:'text'},{k:'brand',l:'品牌',t:'text'},{k:'product',l:'产品',t:'text'},
+    {k:'src',l:'来源',t:'text'},{k:'owner',l:'责任人',t:'text'},{k:'amount',l:'销售额',t:'number'},
+    {k:'returned',l:'退货',t:'select',o:['否','是']},{k:'serial',l:'序列号',t:'text'},{k:'orderNo',l:'订单号',t:'text'},{k:'billNo',l:'单据号',t:'text'}]},
+  products:{label:'产品表',fields:[
+    {k:'product',l:'产品明细',t:'text'},{k:'brand',l:'品牌',t:'text'},{k:'category',l:'产品大类',t:'text'},
+    {k:'cost',l:'成本价',t:'number'},{k:'note',l:'备注',t:'text'}]},
+  warehouse:{label:'入仓表',fields:[
+    {k:'date',l:'日期',t:'date'},{k:'customer',l:'仓库',t:'text'},{k:'shop',l:'店铺',t:'text'},
+    {k:'bizType',l:'发货类别',t:'text'},{k:'brand',l:'品牌',t:'text'},{k:'product',l:'产品',t:'text'},
+    {k:'serial',l:'序列号',t:'text'},{k:'owner',l:'责任人',t:'text'},{k:'express',l:'快递单号',t:'text'}]}
+};
+// 自定义表结构持久化（内置表结构写在代码里）
+const DB_CUSTOM_SCHEMA='haishi_db_custom_schemas';
+try{const cs=JSON.parse(localStorage.getItem(DB_CUSTOM_SCHEMA)||'{}');Object.assign(DB_SCHEMAS,cs);}catch(e){}
+function saveCustomSchemas(){
+  const cs={};Object.keys(DB_SCHEMAS).forEach(t=>{if(!['customers','sales','products','warehouse'].includes(t))cs[t]=DB_SCHEMAS[t];});
+  localStorage.setItem(DB_CUSTOM_SCHEMA,JSON.stringify(cs));
+}
+let _bizDB=null;
+function openBizDB(){
+  return new Promise((resolve,reject)=>{
+    if(_bizDB){resolve(_bizDB);return;}
+    if(!window.indexedDB){reject(new Error('浏览器不支持 IndexedDB'));return;}
+    const req=indexedDB.open(BIZ_DB,BIZ_VER);
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      Object.keys(DB_SCHEMAS).forEach(t=>{if(!db.objectStoreNames.contains(t))db.createObjectStore(t,{keyPath:'id',autoIncrement:true});});
+    };
+    req.onsuccess=()=>{_bizDB=req.result;resolve(_bizDB);};
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function bizTx(table,mode,fn){
+  const db=await openBizDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(table,mode),store=tx.objectStore(table);
+    let result;
+    try{result=fn(store);}catch(e){reject(e);return;}
+    tx.oncomplete=()=>resolve(result&&result.result!==undefined?result.result:result);
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+const bizGetAll=t=>bizTx(t,'readonly',s=>s.getAll());
+const bizAdd=(t,row)=>bizTx(t,'readwrite',s=>s.add(row));
+const bizPut=(t,row)=>bizTx(t,'readwrite',s=>s.put(row));
+const bizDelete=(t,id)=>bizTx(t,'readwrite',s=>s.delete(id));
+const bizClear=t=>bizTx(t,'readwrite',s=>s.clear());
+async function dbEnsureCustom(name){
+  const db=await openBizDB();
+  if(db.objectStoreNames.contains(name))return;
+  const v=db.version+1;db.close();_bizDB=null;
+  const req=indexedDB.open(BIZ_DB,v);
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(name))d.createObjectStore(name,{keyPath:'id',autoIncrement:true});};
+  req.onsuccess=()=>{_bizDB=req.result;};
+  await new Promise((res,rej)=>{req.onsuccess=()=>{_bizDB=req.result;res();};req.onerror=()=>rej(req.error);});
+}
+let dbCurrent='customers',dbRows=[],dbPage=1;const dbSize=20;
+function dbFields(t){return (DB_SCHEMAS[t]||{fields:[]}).fields;}
+function dbLabel(t){return (DB_SCHEMAS[t]||{label:t}).label;}
+async function renderDBTableList(){
+  let names=[];
+  try{const db=await openBizDB();names=[...db.objectStoreNames].filter(n=>n!=='__schema__');}catch(e){}
+  $('dbTableList').innerHTML=names.map(n=>`<div class="db-table-item ${n===dbCurrent?'active':''}" data-t="${esc(n)}" style="display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:7px;cursor:pointer;margin-bottom:3px;${n===dbCurrent?'background:var(--primary);color:#fff':'color:#374151'}"><span>${esc(dbLabel(n))}</span><span class="db-count hint" data-c="${esc(n)}" style="${n===dbCurrent?'color:#fff':''}">—</span></div>`).join('')||'<div class="empty">无数据表</div>';
+  $('dbTableList').querySelectorAll('.db-table-item').forEach(el=>el.onclick=()=>{dbCurrent=el.dataset.t;dbPage=1;loadDB();});
+  for(const n of names){try{const rows=await bizGetAll(n);const c=$('dbTableList').querySelector(`.db-count[data-c="${CSS.escape?CSS.escape(n):n}"]`);if(c)c.textContent=num(rows.length)+' 行';}catch(e){}}
+}
+async function loadDB(){
+  try{
+    dbRows=await bizGetAll(dbCurrent);
+    $('dbCurTitle').textContent=dbLabel(dbCurrent)+' · '+num(dbRows.length)+' 条记录';
+    renderDBGrid();renderDBTableList();
+  }catch(e){$('dbMeta').textContent='数据库读取失败：'+e.message;}
+}
+function renderDBGrid(){
+  const fields=dbFields(dbCurrent);
+  const kw=$('dbSearch').value.trim().toLowerCase();
+  let rows=dbRows;
+  if(kw)rows=rows.filter(r=>fields.some(f=>String(r[f.k]??'').toLowerCase().includes(kw))||Object.values(r).some(v=>String(v??'').toLowerCase().includes(kw)));
+  const total=rows.length,pages=Math.max(1,Math.ceil(total/dbSize));
+  if(dbPage>pages)dbPage=pages;
+  const pageRows=rows.slice((dbPage-1)*dbSize,dbPage*dbSize);
+  $('dbHead').innerHTML='<th style="width:50px">#</th>'+fields.map(f=>`<th>${esc(f.l)}</th>`).join('')+'<th style="width:110px">操作</th>';
+  $('dbBody').innerHTML=pageRows.map((r,i)=>`<tr><td>${(dbPage-1)*dbSize+i+1}</td>${fields.map(f=>`<td style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${esc(r[f.k]??'—')}</td>`).join('')}<td><button class="btn ghost sm" data-edit="${r.id}">编辑</button> <button class="btn ghost sm" data-del="${r.id}">删除</button></td></tr>`).join('')||`<tr><td colspan="${fields.length+2}" class="empty">暂无记录，点击「新增记录」或「从 Excel 导入」</td></tr>`;
+  $('dbMeta').textContent=kw?`搜索「${esc(kw)}」：匹配 ${num(total)} 条`:`共 ${num(total)} 条 · 第 ${dbPage}/${pages} 页 · 字段 ${fields.length} 个`;
+  $('dbPager').textContent=`第 ${dbPage} / ${pages} 页`;
+  $('dbPrev').disabled=dbPage<=1;$('dbNext').disabled=dbPage>=pages;
+  $('dbBody').querySelectorAll('button[data-edit]').forEach(b=>b.onclick=()=>dbOpenForm(dbRows.find(r=>r.id==b.dataset.edit)));
+  $('dbBody').querySelectorAll('button[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('确定删除这条记录？此操作不可撤销。'))return;
+    await bizDelete(dbCurrent,Number(b.dataset.del));toast('已删除');loadDB();
+  });
+}
+function dbOpenForm(row){
+  const fields=dbFields(dbCurrent),isEdit=!!row;
+  $('modalTitle').textContent=(isEdit?'编辑':'新增')+' · '+dbLabel(dbCurrent);
+  $('modalBody').innerHTML=`<div class="kv" style="display:block">${fields.map(f=>{
+    let input;
+    if(f.t==='select')input=`<select id="dbf_${f.k}">${f.o.map(o=>`<option value="${esc(o)}" ${String(row?.[f.k]??'')===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    else if(f.t==='number')input=`<input type="number" step="0.01" id="dbf_${f.k}" value="${esc(row?.[f.k]??'')}">`;
+    else if(f.t==='date')input=`<input type="date" id="dbf_${f.k}" value="${esc(row?.[f.k]??'')}">`;
+    else input=`<input type="text" id="dbf_${f.k}" value="${esc(row?.[f.k]??'')}">`;
+    return `<div style="margin-bottom:12px"><label class="hint" style="display:block;margin-bottom:4px">${esc(f.l)}</label>${input}</div>`;
+  }).join('')}</div><div style="margin-top:16px;display:flex;gap:8px"><button class="btn" id="dbfSave">保存</button><button class="btn ghost" id="dbfCancel">取消</button></div>`;
+  $('modalMask').classList.add('show');
+  $('dbfSave').onclick=async()=>{
+    const obj={};fields.forEach(f=>{const el=$('dbf_'+f.k);let v=el?el.value.trim():'';if(f.t==='number')v=v===''?null:Number(v);obj[f.k]=v;});
+    if(isEdit)obj.id=row.id;
+    try{await bizPut(dbCurrent,obj);toast(isEdit?'已更新':'已新增');$('modalMask').classList.remove('show');loadDB();}catch(e){toast('保存失败：'+e.message);}
+  };
+  $('dbfCancel').onclick=()=>$('modalMask').classList.remove('show');
+}
+async function dbImportSource(){
+  const t=dbCurrent,fields=dbFields(t);
+  let rows=[];
+  if(t==='customers'){
+    const seen=new Set();
+    rows=SOURCE_DATA.filter(r=>r.customer).map(r=>({customer:r.customer,contact:r.contact||'',phone:r.phone||'',address:r.address||'',category:custCategoryOf(r)||'',note:''})).filter(r=>{const k=r.customer+'|'+r.phone+'|'+r.address;if(seen.has(k))return false;seen.add(k);return true;});
+  }else if(t==='sales'){
+    rows=SOURCE_DATA.filter(r=>r.src!=='入仓').map(r=>({date:r.date||'',month:r.month||'',customer:r.customer||'',shop:r.shop||'',brand:r.brand||'',product:r.product||'',src:r.src||'',owner:r.owner||'',amount:amount(r),returned:r.returned?'是':'否',serial:r.serial||'',orderNo:r.orderNo||'',billNo:r.billNo||''}));
+  }else if(t==='products'){
+    const seen=new Set();
+    rows=SOURCE_DATA.filter(r=>r.product).map(r=>({product:r.product,brand:r.brand||'',category:r.category||'',cost:r.cost??null,note:''})).filter(r=>{if(seen.has(r.product))return false;seen.add(r.product);return true;});
+  }else if(t==='warehouse'){
+    rows=SOURCE_DATA.filter(r=>r.src==='入仓').map(r=>({date:r.date||'',customer:r.customer||'',shop:r.shop||'',bizType:r.bizType||'',brand:r.brand||'',product:r.product||'',serial:r.serial||'',owner:r.owner||'',express:r.express||''}));
+  }else{
+    toast('自定义表请先手动录入，或先用「导出 CSV」查看字段格式');return;
+  }
+  if(!rows.length){toast('数据源中没有可导入的记录');return;}
+  if(!confirm(`将向「${dbLabel(t)}」导入 ${num(rows.length)} 条记录（追加，不覆盖现有数据）。是否继续？`))return;
+  try{
+    const db=await openBizDB();
+    await new Promise((res,rej)=>{const tx=db.transaction(t,'readwrite'),s=tx.objectStore(t);rows.forEach(r=>s.add(r));tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});
+    toast(`已导入 ${num(rows.length)} 条到 ${dbLabel(t)}`);loadDB();
+  }catch(e){toast('导入失败：'+e.message);}
+}
+$('dbNewRow').onclick=()=>dbOpenForm(null);
+$('dbImport').onclick=dbImportSource;
+$('dbSearch').oninput=()=>{dbPage=1;renderDBGrid();};
+$('dbPrev').onclick=()=>{if(dbPage>1){dbPage--;renderDBGrid();}};
+$('dbNext').onclick=()=>{dbPage++;renderDBGrid();};
+$('dbExport').onclick=()=>{
+  const fields=dbFields(dbCurrent);
+  exportCSV('数据表_'+dbLabel(dbCurrent),fields.map(f=>f.l),dbRows.map(r=>fields.map(f=>r[f.k]??'')));
+};
+$('dbAddTable').onclick=async()=>{
+  const name=$('dbNewTableName').value.trim();if(!name){toast('请输入表名');return;}
+  if(DB_SCHEMAS[name]){toast('表名已存在');return;}
+  await dbEnsureCustom(name);
+  DB_SCHEMAS[name]={label:name,fields:[{k:'name',l:'名称',t:'text'},{k:'note',l:'备注',t:'text'}]};
+  saveCustomSchemas();
+  $('dbNewTableName').value='';dbCurrent=name;dbPage=1;toast('已新建表：'+name);loadDB();
+};
+// 导航进入时刷新
+document.querySelectorAll('.nav a').forEach(a=>{const old=a.onclick;a.onclick=()=>{old();if(a.dataset.page==='db')loadDB();};});
+loadDB();
+
+/* ---------- 数据源关联与实时同步 ---------- */
+/* IndexedDB 持久化文件句柄：页面关闭再打开仍能自动读取原 Excel */
+const SYNC_DB='haishi_sync_db',SYNC_STORE='handles';
+let _idb=null;
+function openSyncDB(){
+  return new Promise((resolve,reject)=>{
+    if(_idb){resolve(_idb);return;}
+    if(!window.indexedDB){reject(new Error('浏览器不支持 IndexedDB'));return;}
+    const req=indexedDB.open(SYNC_DB,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(SYNC_STORE))req.result.createObjectStore(SYNC_STORE);};
+    req.onsuccess=()=>{_idb=req.result;resolve(_idb);};
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function idbGet(k){const db=await openSyncDB();return new Promise((res,rej)=>{const r=db.transaction(SYNC_STORE,'readonly').objectStore(SYNC_STORE).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function idbSet(k,v){const db=await openSyncDB();return new Promise((res,rej)=>{const tx=db.transaction(SYNC_STORE,'readwrite');tx.objectStore(SYNC_STORE).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+async function idbDel(k){const db=await openSyncDB();return new Promise((res,rej)=>{const tx=db.transaction(SYNC_STORE,'readwrite');tx.objectStore(SYNC_STORE).delete(k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+
+/* 权限：自动检测只读状态，不主动弹窗；弹窗只在用户点击时触发 */
+async function permOf(h){try{return h&&h.queryPermission?await h.queryPermission({mode:'read'}):'unsupported';}catch(e){return 'denied';}}
+async function requestPerm(h){try{return await h.requestPermission({mode:'read'})==='granted';}catch(e){return false;}}
+const apiSupported=()=>typeof window.showOpenFilePicker==='function'&&typeof window.showDirectoryPicker==='function';
+const fileSig=f=>`${f.name||''}|${f.lastModified||0}|${f.size||0}`;
+
+/* 浏览器端清洗：复刻 export_data.py / build_order_data.py 的口径 */
+const pad2=n=>String(n).padStart(2,'0');
+function textJS(v){return v===null||v===undefined?'':String(v).trim();}
+function numJS(v){
+  if(v===null||v===undefined||v==='')return null;
+  if(typeof v==='number')return Number.isInteger(v)?Math.round(v):v;
+  const s=String(v).replace(/,/g,'').replace(/[¥￥$€£]/g,'').replace(/\s/g,'');
+  if(!s)return null;
+  const f=parseFloat(s);
+  return isNaN(f)?null:(Number.isInteger(f)?Math.round(f):f);
+}
+function normDateJS(v){
+  if(v===null||v===undefined||v==='')return null;
+  if(v instanceof Date)return isNaN(v.getTime())?null:`${v.getFullYear()}-${pad2(v.getMonth()+1)}-${pad2(v.getDate())}`;
+  if(typeof v==='number'){
+    const n=Math.floor(v);
+    if(n>1&&n<80000){const d=new Date(Date.UTC(1899,11,30)+n*86400000);return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth()+1)}-${pad2(d.getUTCDate())}`;}
+    return null;
+  }
+  const m=String(v).trim().match(/^(\d{4})[\/\-\.](\d{1,2})(?:[\/\-\.](\d{1,2}))?/);
+  if(!m)return null;
+  const y=+m[1],mo=+m[2],da=m[3]?+m[3]:1;
+  return (mo>=1&&mo<=12&&da>=1&&da<=31)?`${y}-${pad2(mo)}-${pad2(da)}`:null;
+}
+function sheetAOA(ab){
+  const wb=XLSX.read(ab,{type:'array',cellDates:true});
+  return wb.SheetNames.map(n=>({name:n,aoa:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null})}));
+}
+function headerIndex(aoa){
+  const h=(aoa[0]||[]).map(c=>String(c==null?'':c).replace(/\s+/g,'')),idx={};
+  h.forEach((x,i)=>{if(x&&idx[x]===undefined)idx[x]=i;});
+  return idx;
+}
+const rowGet=(row,idx,key)=>{const i=idx[key];return i===undefined?null:row[i];};
+function normalizeShopJS(v){
+  const s=textJS(v);
+  return s.toLowerCase()==='histone京东自营旗舰店'?'HiStone京东自营旗舰店':s;
+}
+const SALES_SHEETS=['入仓','Histone京东自营旗舰店','京东-必领服务产品专营店','天猫百之望专卖店','软件'];
+function parseSalesWB(ab){
+  const sheets=sheetAOA(ab),rows=[];
+  SALES_SHEETS.forEach(name=>{
+    const sh=sheets.find(x=>x.name===name);if(!sh||!sh.aoa.length)return;
+    const idx=headerIndex(sh.aoa),soft=name==='软件';
+    for(let i=1;i<sh.aoa.length;i++){
+      const row=sh.aoa[i];
+      if(!row||row.every(c=>c===null||c===undefined||String(c).trim()===''))continue;
+      const date=normDateJS(rowGet(row,idx,soft?'日期':'发货日期'));
+      rows.push({
+        src:name,date,month:date?date.slice(0,7):null,
+        owner:textJS(rowGet(row,idx,'责任人'))||null,
+        bizType:soft?null:(textJS(rowGet(row,idx,'发货类别'))||null),
+        shop:textJS(rowGet(row,idx,'所属店铺'))||null,
+        category:soft?'软件':(textJS(rowGet(row,idx,'发货产品大类'))||null),
+        brand:soft?null:(textJS(rowGet(row,idx,'品牌'))||null),
+        product:textJS(rowGet(row,idx,soft?'软件名称':'发货产品明细'))||null,
+        returned:soft?false:textJS(rowGet(row,idx,'是否退货'))==='是',
+        cost:soft?null:numJS(rowGet(row,idx,'成本价')),
+        amount:numJS(rowGet(row,idx,'实际收款')),
+        customer:textJS(rowGet(row,idx,'客户名称'))||null,
+        contact:soft?null:(textJS(rowGet(row,idx,'联系人'))||null),
+        phone:soft?null:(textJS(rowGet(row,idx,'电话'))||null),
+        address:soft?null:(textJS(rowGet(row,idx,'地址'))||null),
+        orderNo:soft?null:(textJS(rowGet(row,idx,'订单号'))||null),
+        serial:soft?null:(textJS(rowGet(row,idx,'产品序列号'))||null),
+        express:soft?null:(textJS(rowGet(row,idx,'快递单号'))||null),
+        payDate:soft?null:normDateJS(rowGet(row,idx,'收款日期')),
+        payMethod:soft?null:(textJS(rowGet(row,idx,'付款方式'))||null)
+      });
+    }
+  });
+  return rows;
+}
+const SIG_FIELDS=['店铺名称','姓名','单据号','单据类型','客户名','联系人','地址','电话','快递单号','总数量','总金额','订单号','仓库','单据备注','商品名称','数量','单价','商品备注'];
+const rawSig=r=>SIG_FIELDS.map(k=>textJS(r[k])).join('\u0001');
+function parseOrderAB(ab){
+  const sheets=sheetAOA(ab),out=[];
+  sheets.forEach(sh=>{
+    if(!sh.aoa.length)return;
+    const idx=headerIndex(sh.aoa);
+    if(idx['单据号']===undefined)return;
+    for(let i=1;i<sh.aoa.length;i++){
+      const row=sh.aoa[i];
+      if(!row||row.every(c=>c===null||c===undefined||String(c).trim()===''))continue;
+      const o={};SIG_FIELDS.forEach(k=>{o[k]=rowGet(row,idx,k);});
+      o['SN']=rowGet(row,idx,'SN');out.push(o);
+    }
+  });
+  return out;
+}
+function monthFromColJS(v){
+  const s=textJS(v);if(!s)return null;
+  const m=s.match(/^(\d{4})[-/年](\d{1,2})/);
+  if(m)return m[1]+'-'+pad2(+m[2]);
+  return /^\d{1,2}$/.test(s)?'2026-'+pad2(+s):null;
+}
+function monthFromBillJS(b){const m=textJS(b).match(/[A-Z]+[-](\d{4})-(\d{2})-/);return m?m[1]+'-'+m[2]:null;}
+function cleanOrdersJS(raw){
+  // 整行去重在读取原始文件时已完成，此处只做字段清洗与金额去重
+  const uniqRaw=raw;
+  const bySig=new Map(),byOrder=new Map();
+  uniqRaw.forEach(r=>{
+    const m=monthFromColJS(r['月份'])||monthFromBillJS(r['单据号']);
+    if(!m)return;
+    const s=rawSig(r);if(!bySig.has(s))bySig.set(s,m);
+    const o=textJS(r['订单号']);if(o&&!byOrder.has(o))byOrder.set(o,m);
+  });
+  const rows=uniqRaw.map(r=>{
+    const bill=textJS(r['单据号']);
+    const month=monthFromColJS(r['月份'])||monthFromBillJS(bill)||bySig.get(rawSig(r))||byOrder.get(textJS(r['订单号']))||null;
+    const shop=normalizeShopJS(r['店铺名称']),up=shop.toUpperCase();
+    const brand=/ZKONG|智控/.test(up)?'智控':(/HISTONE|海石/.test(up)?'海石':null);
+    const biz=textJS(r['单据类型']);
+    return {
+      src:'导入数据',date:null,month,owner:textJS(r['姓名'])||null,bizType:biz||null,
+      shop:shop||null,category:null,brand,product:textJS(r['商品名称'])||null,
+      returned:/退货/.test(biz),cost:null,amount:numJS(r['总金额'])||0,
+      customer:textJS(r['客户名'])||null,customerCategory:null,
+      contact:textJS(r['联系人'])||null,phone:textJS(r['电话'])||null,address:textJS(r['地址'])||null,
+      orderNo:textJS(r['订单号'])||null,serial:textJS(r['SN'])||null,express:textJS(r['快递单号'])||null,
+      payDate:null,payMethod:null,billNo:bill||null
+    };
+  });
+  const used=new Set();let fixed=0;
+  rows.forEach(row=>{
+    const a=row.amount;if(!a)return;
+    const bill=textJS(row.billNo);
+    const key=bill?'B|'+bill:'N|'+textJS(row.customer)+'|'+textJS(row.month)+'|'+a.toFixed(2);
+    if(used.has(key)){row.amount=0;row.amountNote='单据金额已按单据去重，仅首行计金额';fixed++;}
+    else used.add(key);
+  });
+  return {rows,fixed};
+}
+function mergeDataJS(orderRows,salesRows){
+  const orderMonths=new Set(orderRows.filter(r=>r.month&&r.amount).map(r=>r.month));
+  const merged=orderRows.map(r=>({...r,dataSource:'订单明细'}));
+  let skipped=0;
+  salesRows.forEach(r=>{
+    if(!r.month||r.month>'2026-12'){skipped++;return;}
+    // 入仓=仓库调拨，不是销售，不受月份互斥影响，全部保留
+    const isWH=r.src==='入仓';
+    if(!isWH&&orderMonths.has(r.month)){skipped++;return;}
+    merged.push({...r,dataSource:isWH?'原始销售表-入仓':'原始销售表',shop:normalizeShopJS(r.shop)});
+  });
+  return {merged,skipped};
+}
+
+/* Excel 数据源变更后，刷新所有依赖它的模块（入仓 / 序列号 / 来源统计） */
+function refreshFromSource(){
+  WH = SOURCE_DATA.filter(r=>r.src==='入仓');
+  WD = WH;
+  ['whCustomer','whBiz','whShop','whBrand','whCategory','whProduct','whOwner'].forEach((id,i)=>{
+    const key=['customer','bizType','shop','brand','category','product','owner'][i];
+    const sel=$(id),cur=sel.value;
+    sel.innerHTML='<option value="">全部</option>'+uniq(WH.map(r=>r[key])).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    sel.value=cur;
+  });
+  $('whCards').innerHTML=[
+    ['入仓记录数',num(WH.length),'来自 Excel「入仓」工作表'],
+    ['有序列号',num(WH.filter(r=>r.serial).length),num(uniq(WH.map(r=>r.serial)).length)+' 个唯一序列号'],
+    ['仓库数',num(uniq(WH.map(r=>r.customer)).length),'客户名称实为仓库'],
+    ['涉及产品',num(uniq(WH.map(r=>r.product)).length),'']
+  ].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="sub">${c[2]}</div></div>`).join('');
+  if(typeof runWH==='function')runWH();
+  if(typeof renderWDCards==='function')renderWDCards();
+  if(typeof runWD==='function')runWD();
+  if(typeof runSource==='function')runSource();
+}
+
+/* 同步状态、日志与界面 */
+const SYNC_STATE='haishi_sync_state';
+let syncState={};
+try{syncState=JSON.parse(localStorage.getItem(SYNC_STATE)||'{}');}catch(e){syncState={};}
+let syncMeta={sales:null,orderDir:null,orderFiles:[]};
+function saveSyncState(){try{localStorage.setItem(SYNC_STATE,JSON.stringify(syncState));}catch(e){}}
+function syncLog(msg){
+  const logs=syncState.logs||[];
+  logs.unshift({t:new Date().toLocaleString('zh-CN'),m:msg});
+  syncState.logs=logs.slice(0,30);saveSyncState();renderSyncUI();
+}
+async function refreshSyncMeta(){
+  const sh=await idbGet('salesHandle'),dh=await idbGet('orderDirHandle'),fhs=await idbGet('orderFileHandles')||[];
+  let sales=null,orderDir=null;const orderFiles=[];
+  if(sh){
+    try{const f=await sh.getFile();sales={name:f.name,mod:new Date(f.lastModified).toLocaleString('zh-CN'),perm:await permOf(sh)};}
+    catch(e){sales={name:'（无法读取）',mod:'—',perm:'denied'};}
+  }
+  if(dh){try{orderDir={name:dh.name||'文件夹',perm:await permOf(dh)};}catch(e){orderDir={name:'文件夹',perm:'denied'};}}
+  for(const h of fhs){
+    try{const f=await h.getFile();orderFiles.push({name:f.name,mod:new Date(f.lastModified).toLocaleString('zh-CN'),perm:await permOf(h)});}
+    catch(e){orderFiles.push({name:'（无法读取）',mod:'—',perm:'denied'});}
+  }
+  syncMeta={sales,orderDir,orderFiles};renderSyncUI();
+}
+function renderSyncUI(){
+  if(!$('syncSalesStatus'))return;
+  const s=syncMeta.sales,d=syncMeta.orderDir,fs=syncMeta.orderFiles||[];
+  $('syncSalesStatus').textContent=s?(s.perm==='granted'?'已关联 · 可自动同步':'已关联 · 需授权'):'未关联';
+  $('syncSalesInfo').innerHTML=s?`<div style="font-size:13px;line-height:1.9"><div><strong>${esc(s.name)}</strong></div><div class="hint">最后修改：${s.mod||'—'}</div><div>权限：<span class="tag ${s.perm==='granted'?'green':'amber'}">${s.perm==='granted'?'已授权':'需点击「重新授权」'}</span></div></div>`:'<div class="empty">尚未关联原始销售表</div>';
+  $('syncOrderStatus').textContent=(d||fs.length)?`${d?'文件夹 '+(d.perm==='granted'?'已授权':'需授权'):''}${fs.length?' · '+fs.length+' 个文件':''}`:'未关联';
+  let html='';
+  if(d)html+=`<div style="font-size:13px;margin-bottom:8px"><strong>📁 ${esc(d.name)}</strong> <span class="tag ${d.perm==='granted'?'green':'amber'}">${d.perm==='granted'?'已授权':'需授权'}</span></div>`;
+  if(fs.length)html+=`<div class="hint" style="margin-bottom:6px">手动选择的文件（${fs.length}）：</div><div style="font-size:12px;line-height:1.8">${fs.map(f=>`${esc(f.name)} <span class="tag ${f.perm==='granted'?'green':'amber'}">${f.perm==='granted'?'可同步':'需授权'}</span>`).join('<br>')}</div>`;
+  $('syncOrderInfo').innerHTML=html||'<div class="empty">尚未关联订单明细</div>';
+  const cards=[
+    ['当前主数据',num(DATA.length)+' 条','来自浏览器本地存储'],
+    ['销售额合计',money(sum(DATA,amount)),'按实际收款汇总'],
+    ['上次同步',syncState.lastSync||'—',syncState.lastSync?'文件变化自动触发':'尚未执行同步'],
+    ['同步日志',num((syncState.logs||[]).length)+' 条','保留最近 30 条']
+  ];
+  $('syncCards').innerHTML=cards.map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="sub">${c[2]}</div></div>`).join('');
+  $('syncLast').textContent=syncState.lastSync?`上次同步：${syncState.lastSync} · 同步后 ${num(syncState.lastCount||0)} 条 · ${money(syncState.lastAmount||0)}`:'尚未同步';
+  const logs=syncState.logs||[];
+  $('syncLog').innerHTML=logs.length?`<div style="font-size:12px;line-height:2">${logs.map(l=>`<div><span class="hint">${l.t}</span> ${esc(l.m)}</div>`).join('')}</div>`:'<div class="empty">暂无同步记录</div>';
+}
+
+/* 核心同步：检测文件签名 → 重新解析 → 覆盖主数据 → 刷新页面 */
+let syncing=false;
+async function doSync(manual){
+  if(syncing){if(manual)toast('正在同步中，请稍候');return;}
+  syncing=true;
+  try{
+    const sh=await idbGet('salesHandle'),dh=await idbGet('orderDirHandle'),fhs=await idbGet('orderFileHandles')||[];
+    let salesFile=null;const orderFiles=[];let needAuth=false;
+    if(sh){
+      if((await permOf(sh))==='granted'){try{salesFile=await sh.getFile();}catch(e){needAuth=true;}}
+      else needAuth=true;
+    }
+    const hs=[];
+    if(dh){
+      if((await permOf(dh))==='granted'){
+        try{for await(const [name,h] of dh.entries())if(h.kind==='file'&&/^OrderDetails.*\.xlsx?$/i.test(name))hs.push(h);}
+        catch(e){needAuth=true;}
+      }else needAuth=true;
+    }
+    fhs.forEach(h=>hs.push(h));
+    const seenH=new Set();
+    for(const h of hs){
+      if((await permOf(h))!=='granted'){needAuth=true;continue;}
+      const k=(h.name||'')+'|'+(h.kind||'');
+      if(seenH.has(k))continue;seenH.add(k);
+      try{orderFiles.push(await h.getFile());}catch(e){needAuth=true;}
+    }
+    if(needAuth){syncLog('部分文件需要重新授权，请在上方点击「重新授权」');return;}
+    const salesSig=salesFile?fileSig(salesFile):'';
+    const orderSig=JSON.stringify(orderFiles.map(fileSig).sort());
+    const changed=manual||salesSig!==(syncState.salesSig||'')||orderSig!==(syncState.orderSig||'');
+    // 每次都从 Excel 读取底层数据（即使签名未变），保证入仓/来源等模块与表格一致
+    let salesRows=null,rawOrders=[];
+    if(salesFile){
+      try{
+        salesRows=parseSalesWB(await salesFile.arrayBuffer());
+        SOURCE_DATA=salesRows;refreshFromSource();
+        syncLog(`读取 Excel 数据源：${salesRows.length} 行（入仓 ${salesRows.filter(r=>r.src==='入仓').length} 行）`);
+      }catch(e){syncLog('原始销售表解析失败：'+e.message);return;}
+    }
+    if(!changed){if(manual)syncLog('文件未发生变化，无需重建主数据');return;}
+    if(!salesFile&&!orderFiles.length){syncLog('没有可读取的关联文件');return;}
+    for(const f of orderFiles){
+      try{rawOrders.push(...parseOrderAB(await f.arrayBuffer()));}
+      catch(e){syncLog(`订单文件 ${f.name} 解析失败：${e.message}`);}
+    }
+    const seenRaw=new Set(),uniqRaw=[];
+    rawOrders.forEach(r=>{const s=rawSig(r);if(seenRaw.has(s))return;seenRaw.add(s);uniqRaw.push(r);});
+    syncLog(`读取订单明细：${rawOrders.length} 行，整行去重后 ${uniqRaw.length} 行（${orderFiles.length} 个文件）`);
+    const cleaned=cleanOrdersJS(uniqRaw);
+    const {merged,skipped}=mergeDataJS(cleaned.rows,salesRows||SOURCE_DATA);
+    localStorage.setItem(MAIN_STORE,JSON.stringify(merged));
+    localStorage.setItem(VERSION_STORE,DATA_VERSION);
+    syncState.salesSig=salesSig;syncState.orderSig=orderSig;
+    syncState.lastSync=new Date().toLocaleString('zh-CN');
+    syncState.lastCount=merged.length;syncState.lastAmount=sum(merged,amount);
+    saveSyncState();
+    syncLog(`同步完成：${num(merged.length)} 条（订单 ${num(cleaned.rows.length)} + 原始补缺 ${num(merged.length-cleaned.rows.length)}，跳过 ${num(skipped)}），销售额 ${money(syncState.lastAmount)}`);
+    sessionStorage.setItem('haishi_sync_notice',`数据已更新：${num(merged.length)} 条，销售额 ${money(syncState.lastAmount)}`);
+    const act=document.querySelector('.nav a.active');
+    sessionStorage.setItem('haishi_active_page',act?act.dataset.page:'dash');
+    setTimeout(()=>location.reload(),400);
+  }catch(e){syncLog('同步失败：'+e.message);}
+  finally{syncing=false;await refreshSyncMeta();}
+}
+
+/* 文件选择：支持 File System Access API，不支持时降级为普通文件输入 */
+function fallbackPick(opt,cb){
+  const inp=document.createElement('input');inp.type='file';inp.multiple=!!opt.multiple;
+  if(opt.directory)inp.setAttribute('webkitdirectory','');else inp.accept='.xlsx,.xls,.csv';
+  inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=()=>{cb([...inp.files]);inp.remove();};
+  inp.click();
+}
+const pickerOpts={multiple:false,types:[{description:'Excel 表格',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'],'application/vnd.ms-excel':['.xls','.csv']}}]};
+$('syncSalesPick').onclick=async()=>{
+  if(apiSupported()){
+    try{
+      const [h]=await window.showOpenFilePicker(pickerOpts);if(!h)return;
+      await idbSet('salesHandle',h);syncLog('已关联原始销售表：'+h.name);
+      await refreshSyncMeta();await doSync(true);
+    }catch(e){if(e.name!=='AbortError')syncLog('关联失败：'+e.message);}
+  }else{
+    fallbackPick({},async files=>{
+      if(!files.length)return;
+      await idbSet('salesHandle',files[0]);syncLog('已关联原始销售表（当前会话）：'+files[0].name);
+      await refreshSyncMeta();await doSync(true);
+    });
+  }
+};
+$('syncOrderDir').onclick=async()=>{
+  if(apiSupported()){
+    try{
+      const h=await window.showDirectoryPicker({mode:'read'});
+      await idbSet('orderDirHandle',h);syncLog('已关联订单文件夹：'+h.name);
+      await refreshSyncMeta();await doSync(true);
+    }catch(e){if(e.name!=='AbortError')syncLog('关联失败：'+e.message);}
+  }else{
+    fallbackPick({directory:true},async files=>{
+      const oxs=files.filter(f=>/^OrderDetails.*\.xlsx?$/i.test(f.name));
+      if(!oxs.length){toast('文件夹内未找到 OrderDetails 表格');return;}
+      await idbSet('orderFileHandles',oxs);syncLog('已从文件夹读取 '+oxs.length+' 个订单文件（当前会话）');
+      await refreshSyncMeta();await doSync(true);
+    });
+  }
+};
+$('syncOrderPick').onclick=async()=>{
+  if(apiSupported()){
+    try{
+      const hs=await window.showOpenFilePicker({...pickerOpts,multiple:true});
+      const old=await idbGet('orderFileHandles')||[],map=new Map();
+      [...old,...hs].forEach(h=>map.set(h.name,h));
+      await idbSet('orderFileHandles',[...map.values()]);syncLog('已关联订单文件 '+hs.length+' 个');
+      await refreshSyncMeta();await doSync(true);
+    }catch(e){if(e.name!=='AbortError')syncLog('关联失败：'+e.message);}
+  }else{
+    fallbackPick({multiple:true},async files=>{
+      if(!files.length)return;
+      const old=await idbGet('orderFileHandles')||[],map=new Map();
+      [...old,...files].forEach(f=>map.set(f.name,f));
+      await idbSet('orderFileHandles',[...map.values()]);syncLog('已关联订单文件 '+files.length+' 个（当前会话）');
+      await refreshSyncMeta();await doSync(true);
+    });
+  }
+};
+$('syncSalesAuth').onclick=async()=>{
+  const h=await idbGet('salesHandle');if(!h){toast('尚未关联文件');return;}
+  const ok=await requestPerm(h);toast(ok?'授权成功':'授权未通过');
+  await refreshSyncMeta();if(ok)await doSync(true);
+};
+$('syncOrderAuth').onclick=async()=>{
+  const list=[];const dh=await idbGet('orderDirHandle');if(dh)list.push(dh);
+  (await idbGet('orderFileHandles')||[]).forEach(h=>list.push(h));
+  if(!list.length){toast('尚未关联文件');return;}
+  let ok=true;
+  for(const h of list)if((await permOf(h))!=='granted')ok=(await requestPerm(h))&&ok;
+  toast(ok?'授权成功':'部分授权未通过');await refreshSyncMeta();if(ok)await doSync(true);
+};
+$('syncSalesUnbind').onclick=async()=>{await idbDel('salesHandle');syncLog('已解除原始销售表关联');await refreshSyncMeta();};
+$('syncOrderUnbind').onclick=async()=>{await idbDel('orderDirHandle');await idbDel('orderFileHandles');syncLog('已清空订单明细关联');await refreshSyncMeta();};
+$('syncNow').onclick=()=>doSync(true);
+$('syncLogClear').onclick=()=>{syncState.logs=[];saveSyncState();renderSyncUI();};
+let syncTimer=null;
+function startSyncTimer(){
+  if(syncTimer){clearInterval(syncTimer);syncTimer=null;}
+  if(!$('syncAuto').checked)return;
+  const sec=Number($('syncInterval').value)||30;
+  syncTimer=setInterval(()=>doSync(false),sec*1000);
+}
+$('syncAuto').onchange=()=>{startSyncTimer();syncLog($('syncAuto').checked?'已开启自动检测':'已关闭自动检测');};
+$('syncInterval').onchange=()=>{startSyncTimer();syncLog('检测间隔调整为 '+$('syncInterval').value+' 秒');};
+
+async function initSync(){
+  if(!apiSupported())syncLog('当前浏览器不支持文件句柄记忆，使用手动选择模式（每次打开需重新选择文件）');
+  await refreshSyncMeta();
+  const notice=sessionStorage.getItem('haishi_sync_notice');
+  if(notice){sessionStorage.removeItem('haishi_sync_notice');toast(notice);}
+  const pg=sessionStorage.getItem('haishi_active_page');
+  if(pg){
+    sessionStorage.removeItem('haishi_active_page');
+    const a=document.querySelector('.nav a[data-page="'+pg+'"]');if(a)a.click();
+  }
+  const all=[];
+  if(syncMeta.sales)all.push(syncMeta.sales);
+  if(syncMeta.orderDir)all.push(syncMeta.orderDir);
+  syncMeta.orderFiles.forEach(x=>all.push(x));
+  if(all.length&&all.every(x=>x.perm==='granted'))await doSync(false);
+  else if(all.length)syncLog('存在未授权文件，点击对应「重新授权」后即可自动同步');
+  startSyncTimer();
+  document.querySelectorAll('.nav a').forEach(a=>{
+    const old=a.onclick;
+    a.onclick=()=>{old();if(a.dataset.page==='sync')refreshSyncMeta();};
+  });
+}
+initSync();
+
+/* ================= 登录与账号管理 ================= */
+const ACC_STORE='haishi_accounts';
+const SESSION_STORE='haishi_session';
+const ALL_PAGES=Object.keys(titles).concat(['accounts']);
+// 本地单机版：密码只做简单哈希，防止直接看到明文；不作为网络级安全边界
+function pwdHash(s){
+  let h=5381;const str=String(s||'');
+  for(let i=0;i<str.length;i++)h=((h<<5)+h)^str.charCodeAt(i);
+  return (h>>>0).toString(16);
+}
+const DEFAULT_ACCOUNTS=[{
+  user:'admin',name:'系统管理员',pass:pwdHash('admin123'),role:'admin',
+  perms:ALL_PAGES.slice(),active:true,created:'2026-11-27'
+}];
+function loadAccounts(){
+  try{
+    const a=JSON.parse(localStorage.getItem(ACC_STORE));
+    if(Array.isArray(a)&&a.length)return a;
+  }catch(e){}
+  localStorage.setItem(ACC_STORE,JSON.stringify(DEFAULT_ACCOUNTS));
+  return DEFAULT_ACCOUNTS.slice();
+}
+let accounts=loadAccounts();
+function saveAccounts(){localStorage.setItem(ACC_STORE,JSON.stringify(accounts));}
+let currentUser=null;
+function canAccess(page){
+  if(!currentUser)return false;
+  if(currentUser.role==='admin')return true;
+  return Array.isArray(currentUser.perms)&&currentUser.perms.includes(page);
+}
+function applyPerms(){
+  document.querySelectorAll('.nav a[data-page]').forEach(a=>{
+    a.style.display=canAccess(a.dataset.page)?'':'none';
+  });
+  const grp=$('salesMenuToggle')?$('salesMenuToggle').parentElement:null;
+  if(grp)grp.style.display=(canAccess('sales')||canAccess('monthly'))?'':'none';
+  const q=$('quickNav');
+  if(q){
+    q.innerHTML='<option value="">— 选择报表 / 模块 —</option>';
+    ALL_PAGES.filter(p=>p!=='accounts'&&canAccess(p)).forEach(p=>{
+      const o=document.createElement('option');o.value=p;o.textContent=titles[p]||p;q.appendChild(o);
+    });
+  }
+  if($('curUser'))$('curUser').textContent=currentUser?(currentUser.name+'（'+(currentUser.role==='admin'?'管理员':'普通用户')+'）'):'未登录';
+  if($('navAccounts'))$('navAccounts').style.display=canAccess('accounts')?'':'none';
+}
+function doLogin(){
+  const u=$('loginUser').value.trim(), p=$('loginPass').value;
+  if(!u||!p){$('loginErr').textContent='请输入账号和密码';return;}
+  const acc=accounts.find(a=>a.user===u);
+  if(!acc||acc.pass!==pwdHash(p)){$('loginErr').textContent='账号或密码错误';return;}
+  if(!acc.active){$('loginErr').textContent='账号已被禁用，请联系管理员';return;}
+  currentUser=acc;
+  localStorage.setItem(SESSION_STORE,u);
+  $('loginErr').textContent='';
+  $('loginMask').classList.add('hide');
+  applyPerms();
+  const active=document.querySelector('.page.active');
+  if(active&&!canAccess(active.id.replace('page-',''))){
+    const first=Array.from(document.querySelectorAll('.nav a[data-page]')).find(a=>a.style.display!=='none');
+    if(first)first.click();
+  }
+  toast('欢迎回来，'+acc.name);
+}
+function doLogout(){
+  currentUser=null;
+  localStorage.removeItem(SESSION_STORE);
+  $('loginUser').value='';$('loginPass').value='';$('loginErr').textContent='';
+  $('loginMask').classList.remove('hide');
+}
+$('btnLogin').onclick=doLogin;
+$('loginPass').onkeydown=e=>{if(e.key==='Enter')doLogin();};
+$('loginUser').onkeydown=e=>{if(e.key==='Enter')$('loginPass').focus();};
+$('btnLogout').onclick=doLogout;
+// 导航点击前再做一次权限拦截，防止通过下拉或脚本绕过菜单隐藏
+document.querySelectorAll('.nav a[data-page]').forEach(a=>{
+  const old=a.onclick;
+  a.onclick=e=>{
+    if(!canAccess(a.dataset.page)){toast('当前账号无权访问该模块');return;}
+    if(old)old(e);
+  };
+});
+
+/* ---------- 账号管理 ---------- */
+let accMode='new',accEditUser=null;
+function renderAccounts(){
+  const body=$('accBody');if(!body)return;
+  body.innerHTML=accounts.map(a=>{
+    const perms=a.role==='admin'?'全部模块':((a.perms||[]).map(p=>titles[p]||p).join('、')||'无');
+    return '<tr><td>'+esc(a.user)+'</td><td>'+esc(a.name||'')+'</td>'
+      +'<td><span class="tag '+(a.role==='admin'?'blue':'gray')+'">'+(a.role==='admin'?'管理员':'普通用户')+'</span></td>'
+      +'<td><span class="tag '+(a.active?'green':'red')+'">'+(a.active?'启用':'禁用')+'</span></td>'
+      +'<td>'+esc(perms)+'</td><td>'+esc(a.created||'')+'</td><td>'
+      +'<button class="btn ghost sm" data-edit="'+esc(a.user)+'">编辑</button> '
+      +'<button class="btn ghost sm" data-pwd="'+esc(a.user)+'">重置密码</button> '
+      +'<button class="btn ghost sm" data-toggle="'+esc(a.user)+'">'+(a.active?'禁用':'启用')+'</button> '
+      +'<button class="btn danger sm" data-del="'+esc(a.user)+'">删除</button></td></tr>';
+  }).join('');
+  body.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openAccForm('edit',b.dataset.edit));
+  body.querySelectorAll('[data-pwd]').forEach(b=>b.onclick=()=>openAccForm('reset',b.dataset.pwd));
+  body.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAcc(b.dataset.toggle));
+  body.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>deleteAcc(b.dataset.del));
+}
+function openAccForm(mode,user){
+  accMode=mode;accEditUser=user||null;
+  $('accErr').textContent='';
+  const a=user?accounts.find(x=>x.user===user):null;
+  $('accModalTitle').textContent=mode==='new'?'新建账号':mode==='reset'?'重置密码':'编辑账号';
+  $('accUser').value=a?a.user:'';
+  $('accName').value=a?(a.name||''):'';
+  $('accPass').value='';
+  $('accRole').value=a?a.role:'user';
+  $('accUser').disabled=mode!=='new';
+  $('accName').disabled=mode==='reset';
+  $('accRole').disabled=mode==='reset';
+  $('accPassLabel').textContent=mode==='reset'?'新密码':'密码';
+  $('accPass').placeholder=mode==='new'?'必填':mode==='reset'?'必填':'留空表示不修改';
+  $('accPermWrap').style.display=mode==='reset'?'none':'';
+  $('accPerms').innerHTML=ALL_PAGES.filter(p=>p!=='accounts').map(p=>
+    '<label><input type="checkbox" value="'+p+'" '+((a&&a.perms||[]).includes(p)?'checked':'')+'>'+esc(titles[p]||p)+'</label>').join('');
+  $('accModal').classList.add('show');
+}
+function closeAccForm(){$('accModal').classList.remove('show');}
+function checkedPerms(){return Array.from($('accPerms').querySelectorAll('input:checked')).map(x=>x.value);}
+function saveAcc(){
+  const pass=$('accPass').value;
+  if(accMode==='reset'){
+    const a=accounts.find(x=>x.user===accEditUser);
+    if(!a){$('accErr').textContent='账号不存在';return;}
+    if(!pass){$('accErr').textContent='请输入新密码';return;}
+    a.pass=pwdHash(pass);saveAccounts();closeAccForm();renderAccounts();toast('密码已重置');return;
+  }
+  const user=$('accUser').value.trim(),name=$('accName').value.trim(),role=$('accRole').value;
+  if(!user){$('accErr').textContent='请输入账号';return;}
+  if(!name){$('accErr').textContent='请输入姓名';return;}
+  if(accMode==='new'){
+    if(!pass){$('accErr').textContent='请输入密码';return;}
+    if(accounts.some(a=>a.user===user)){$('accErr').textContent='账号已存在';return;}
+    accounts.push({user,name,pass:pwdHash(pass),role,perms:checkedPerms(),active:true,
+      created:new Date().toISOString().slice(0,10)});
+  }else{
+    const a=accounts.find(x=>x.user===accEditUser);
+    if(!a){$('accErr').textContent='账号不存在';return;}
+    a.name=name;a.role=role;a.perms=checkedPerms();
+    if(pass)a.pass=pwdHash(pass);
+    if(currentUser&&a.user===currentUser.user)currentUser=a;
+  }
+  saveAccounts();closeAccForm();renderAccounts();applyPerms();toast('账号已保存');
+}
+function toggleAcc(user){
+  const a=accounts.find(x=>x.user===user);if(!a)return;
+  if(a.role==='admin'&&a.active&&accounts.filter(x=>x.active&&x.role==='admin').length<=1){
+    toast('至少保留一个启用的管理员账号');return;
+  }
+  a.active=!a.active;saveAccounts();renderAccounts();toast(a.active?'账号已启用':'账号已禁用');
+}
+function deleteAcc(user){
+  if(currentUser&&user===currentUser.user){toast('不能删除当前登录账号');return;}
+  if(user==='admin'){toast('默认管理员账号不能删除');return;}
+  if(!confirm('确认删除账号 '+user+' ？'))return;
+  accounts=accounts.filter(x=>x.user!==user);saveAccounts();renderAccounts();toast('账号已删除');
+}
+$('accNew').onclick=()=>openAccForm('new',null);
+$('accModalClose').onclick=closeAccForm;
+$('accCancel').onclick=closeAccForm;
+$('accSave').onclick=saveAcc;
+$('accRole').onchange=()=>{$('accPermWrap').style.display=$('accRole').value==='admin'?'none':'';};
+
+/* ---------- 恢复会话 ---------- */
+(function restoreLogin(){
+  const u=localStorage.getItem(SESSION_STORE);
+  const acc=u?accounts.find(a=>a.user===u&&a.active):null;
+  if(acc){currentUser=acc;$('loginMask').classList.add('hide');}
+  else{
+    if(u)localStorage.removeItem(SESSION_STORE);
+    currentUser=null;$('loginMask').classList.remove('hide');
+  }
+  applyPerms();
+  renderAccounts();
+})();
+</script>
+</body>
+</html>

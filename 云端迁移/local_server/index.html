@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRS 销售报表系统 · 本地模拟环境</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1f2329;--sub:#646a73;--line:#e5e6eb;--pri:#165dff;--err:#f53f3f;--ok:#00b42a}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg)}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+  h1,h2,h3{margin:0 0 12px}
+  h1{font-size:20px}
+  button{border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:14px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:#fff;color:var(--pri)}
+  button.danger{background:#fff;color:var(--err);border-color:var(--err)}
+  input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:14px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid rgba(22,93,255,.2);border-color:var(--pri)}
+  label{display:block;margin:10px 0 4px;color:var(--sub)}
+  .err{color:var(--err);min-height:22px;margin-top:8px}
+  .ok{color:var(--ok)}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+  .tabs button{background:#fff;color:var(--sub);border-color:var(--line)}
+  .tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .toolbar input{min-width:220px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;white-space:nowrap}
+  th{background:#f7f8fa;color:var(--sub);font-weight:600}
+  tr:hover td{background:#fafbfc}
+  .tablebox{overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .pager{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--sub)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
+  .modal .box{background:#fff;border-radius:10px;padding:20px;width:min(560px,96vw);max-height:90vh;overflow:auto}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .grid .full{grid-column:1/-1}
+  textarea{width:100%;min-height:150px;font-family:Consolas,Monaco,monospace;font-size:12px}
+  .hide{display:none!important}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .tip{color:var(--sub);font-size:12px}
+  .banner{background:#fff7e8;border:1px solid #ffd591;color:#a55a00;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="configBanner" class="banner">
+    <b>本地模拟环境已就绪。</b> SQLite 数据库 haishi_local.db，接口 127.0.0.1:8787/api。测试手机号 <code>13800138000</code>，点「获取验证码」会自动回填 <code>123456</code>。切换云端只需把 cloud-mock.js 换成云端 SDK。
+  </div>
+
+  <div id="loginView" class="card hide">
+    <h2>登录</h2>
+    <p class="tip">数据按账号隔离，仅本人可见可写（数据库行级安全控制）。</p>
+    <label for="phone">手机号</label>
+    <input id="phone" inputmode="numeric" maxlength="11" placeholder="11 位手机号">
+    <button id="sendCode" type="button" class="ghost">获取验证码</button>
+    <label for="code">验证码</label>
+    <input id="code" inputmode="numeric" maxlength="6" placeholder="短信验证码">
+    <button id="loginBtn" type="button" style="margin-top:12px">登录 / 注册</button>
+    <div id="phoneErr" class="err"></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <button id="wechatBtn" type="button" class="ghost">微信登录</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+
+  <div id="appView" class="hide">
+    <div class="card">
+      <div class="head">
+        <div><h1>SRS 销售报表系统 · 本地模拟环境</h1><div class="tip" id="who"></div></div>
+        <button id="logoutBtn" class="ghost">退出登录</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="tabs" id="tabs"></div>
+      <div id="tableView">
+        <div class="toolbar">
+          <input id="search" placeholder="搜索（多字段模糊匹配）">
+          <button id="reloadBtn" class="ghost">刷新</button>
+          <button id="addBtn">新增</button>
+          <button id="importBtn" class="ghost">批量导入 JSON</button>
+          <span class="tip" id="rowInfo"></span>
+        </div>
+        <div id="importBox" class="hide" style="margin-bottom:12px">
+          <p class="tip">粘贴由 05 脚本生成的数组 JSON（不要包含 id / owner_id / created_at）。分批写入，每批 100 条。</p>
+          <textarea id="importJson" placeholder='[{"customer":"示例客户","contact":"张三"}]'></textarea>
+          <div style="margin-top:8px"><button id="doImport">执行导入</button> <span id="importMsg" class="tip"></span></div>
+        </div>
+        <div class="tablebox"><table id="grid"><thead></thead><tbody></tbody></table></div>
+        <div class="pager">
+          <button id="prevBtn" class="ghost">上一页</button>
+          <span id="pageInfo"></span>
+          <button id="nextBtn" class="ghost">下一页</button>
+        </div>
+      </div>
+      <div id="reportView" class="hide">
+        <div class="toolbar"><button id="reportBtn">加载月度汇总</button><span class="tip" id="reportInfo"></span></div>
+        <div class="tablebox"><table id="reportGrid"><thead><tr><th>月份</th><th>销售金额</th><th>记录数</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal hide">
+  <div class="box">
+    <h3 id="modalTitle">新增记录</h3>
+    <div id="formGrid" class="grid"></div>
+    <div id="formErr" class="err"></div>
+    <div style="text-align:right;margin-top:12px">
+      <button id="cancelBtn" class="ghost">取消</button>
+      <button id="saveBtn" style="margin-left:8px">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="cloud-mock.js"></script>
+<script>
+/* ============================================================
+   云端配置：发布前把下面三个占位值替换为 publicConfig 的真实值。
+   publicConfig 由 workbuddy_cloud_service 返回，不要手写 endpoint。
+   ============================================================ */
+const PUBLIC_CONFIG = {
+  endpoint: location.origin + '/api',
+  oauthRelayBaseUrl: location.origin,
+  publishableKey: 'local-mock'
+};
+const PLACEHOLDER = /^__[A-Z_]+__$/;
+const configReady = [PUBLIC_CONFIG.endpoint, PUBLIC_CONFIG.publishableKey]
+  .every(v => v && !PLACEHOLDER.test(v));
+
+/* 表结构必须与 01_建表与RLS.sql 完全一致。
+   前端写入时不发送 id / owner_id / created_at；owner_id 由数据库默认值 auth.uid() 填充。 */
+const TABLES = {
+  hc_customers: {
+    label: '客户表',
+    search: ['customer', 'contact', 'phone', 'address'],
+    fields: [
+      {k:'customer', t:'客户名称', type:'text', required:true},
+      {k:'contact',  t:'联系人',   type:'text'},
+      {k:'phone',    t:'电话',     type:'text'},
+      {k:'address',  t:'地址',     type:'text', full:true},
+      {k:'category', t:'客户分类', type:'text'},
+      {k:'note',     t:'备注',     type:'textarea', full:true}
+    ]
+  },
+  hc_sales: {
+    label: '销售记录表',
+    search: ['customer', 'shop', 'brand', 'product', 'serial', 'order_no', 'bill_no'],
+    fields: [
+      {k:'sale_date', t:'销售日期', type:'date'},
+      {k:'month',     t:'月份',     type:'text'},
+      {k:'customer',  t:'客户',     type:'text'},
+      {k:'shop',      t:'店铺',     type:'text'},
+      {k:'brand',     t:'品牌',     type:'text'},
+      {k:'product',   t:'产品',     type:'text', full:true},
+      {k:'src',       t:'来源',     type:'text'},
+      {k:'owner',     t:'责任人',   type:'text'},
+      {k:'amount',    t:'金额',     type:'number', num:true},
+      {k:'returned',  t:'是否退货', type:'bool'},
+      {k:'serial',    t:'序列号',   type:'text'},
+      {k:'order_no',  t:'订单号',   type:'text'},
+      {k:'bill_no',   t:'单据号',   type:'text'}
+    ]
+  },
+  hc_products: {
+    label: '产品表',
+    search: ['product', 'brand', 'category'],
+    fields: [
+      {k:'product',  t:'产品名称', type:'text', required:true},
+      {k:'brand',    t:'品牌',     type:'text'},
+      {k:'category', t:'分类',     type:'text'},
+      {k:'cost',     t:'成本价',   type:'number', num:true},
+      {k:'note',     t:'备注',     type:'textarea', full:true}
+    ]
+  },
+  hc_warehouse: {
+    label: '入仓表',
+    search: ['customer', 'shop', 'product', 'serial', 'express'],
+    fields: [
+      {k:'ship_date', t:'发货日期', type:'date'},
+      {k:'customer',  t:'客户',     type:'text'},
+      {k:'shop',      t:'店铺',     type:'text'},
+      {k:'biz_type',  t:'发货类别', type:'text'},
+      {k:'brand',     t:'品牌',     type:'text'},
+      {k:'product',   t:'产品',     type:'text', full:true},
+      {k:'serial',    t:'序列号',   type:'text'},
+      {k:'owner',     t:'责任人',   type:'text'},
+      {k:'express',   t:'快递单号', type:'text'}
+    ]
+  }
+};
+
+const $ = id => document.getElementById(id);
+const PAGE_SIZE = 20;
+let cloud = null;
+let session = null;
+let currentTable = 'hc_customers';
+let page = 1;
+let total = 0;
+let editingId = null;
+
+function showErr(id, msg) { $(id).textContent = msg || ''; }
+function safe(v) { return v === null || v === undefined ? '' : String(v); }
+function esc(v) { return safe(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function unwrap({data, error}) { if (error) throw error; return data; }
+function ownerName() { return (session && session.user && session.user.name) || null; }
+
+function showLogin() {
+  $('loginView').classList.remove('hide');
+  $('appView').classList.add('hide');
+}
+function showApp() {
+  $('loginView').classList.add('hide');
+  $('appView').classList.remove('hide');
+  const u = session && session.user ? session.user : {};
+  $('who').textContent = '当前账号：' + (u.name || u.phone || u.email || '已登录');
+}
+
+/* ---------- 登录：手机号验证码 + 微信网站登录 ---------- */
+let pendingOtp = null;
+let countdown = 0;
+
+async function sendPhoneCode() {
+  const phone = $('phone').value.trim();
+  if (!/^1\d{10}$/.test(phone)) {
+    showErr('phoneErr', '请输入正确的 11 位手机号');
+    return;
+  }
+  showErr('phoneErr', '');
+  if (countdown > 0) return;
+  try {
+    const sent = await cloud.auth.sendOtp({ phone });
+    if (sent.error) { showErr('phoneErr', sent.error.message); return; }
+    pendingOtp = { phone, verificationId: sent.data.verificationId, isExistingUser: sent.data.isExistingUser };
+    countdown = 60;
+    const btn = $('sendCode');
+    btn.disabled = true;
+    const tick = setInterval(() => {
+      btn.textContent = countdown + ' 秒后重发';
+      if (--countdown <= 0) { clearInterval(tick); btn.disabled = false; btn.textContent = '获取验证码'; }
+    }, 1000);
+    showErr('phoneErr', '验证码已发送');
+  } catch (e) { showErr('phoneErr', '发送失败，请稍后重试'); }
+}
+
+async function submitPhoneLogin() {
+  const phone = $('phone').value.trim();
+  const code = $('code').value.trim();
+  const pending = pendingOtp;
+  if (!pending || pending.phone !== phone) {
+    showErr('phoneErr', '请先获取当前手机号的验证码');
+    return;
+  }
+  if (!code) { showErr('loginErr', '请输入验证码'); return; }
+  try {
+    const done = await cloud.auth.verifyOtp({
+      phone: pending.phone,
+      verificationId: pending.verificationId,
+      isExistingUser: pending.isExistingUser,
+      token: code
+    });
+    if (done.error) { showErr('loginErr', done.error.message); return; }
+    pendingOtp = null;
+    session = done.data;
+    showApp();
+    await loadRows();
+  } catch (e) { showErr('loginErr', '登录失败，请重试'); }
+}
+
+async function wechatLogin() {
+  try {
+    const back = new URL(location.href);
+    back.pathname = '/';
+    for (const k of ['code', 'state', 'provider']) back.searchParams.delete(k);
+    const { data, error } = await cloud.auth.signInWithOAuth({ provider: 'wechat', redirectTo: back.toString() });
+    if (error) { showErr('loginErr', error.message); return; }
+    location.assign(data.url); // 必须同页跳转，回调才能拿到本地 PKCE 凭证
+  } catch (e) { showErr('loginErr', '发起微信登录失败'); }
+}
+
+/* 启动入口：先处理 OAuth 回调，再恢复会话。回调必须先于登录门。 */
+async function restoreAuth() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('code') && !url.searchParams.has('error')) {
+    try {
+      const { data, error } = await cloud.auth.getSession();
+      session = error ? null : data;
+    } catch (e) { session = null; }
+    session ? showApp() : showLogin();
+    if (session) await loadRows();
+    return;
+  }
+  const provider = url.searchParams.get('provider');
+  if (provider !== 'wechat') {
+    showLogin();
+    showErr('loginErr', '授权回调缺少有效的登录方式，请重新登录');
+    return;
+  }
+  const handler = cloud.auth.handleWechatWebCallback;
+  if (typeof handler !== 'function') {
+    showLogin();
+    showErr('loginErr', '当前 SDK 版本不支持微信回调，请联系管理员');
+    return;
+  }
+  const { data, error } = await handler.call(cloud.auth);
+  if (error) {
+    showLogin();
+    showErr('loginErr', error.message);
+    return;
+  }
+  if (!data) { showLogin(); return; }
+  session = data;
+  for (const k of ['code', 'state', 'provider']) url.searchParams.delete(k);
+  history.replaceState(null, '', url.pathname + url.search + url.hash);
+  showApp();
+  await loadRows();
+}
+
+/* ---------- 通用表格 CRUD ---------- */
+function buildTabs() {
+  const box = $('tabs');
+  box.innerHTML = '';
+  Object.entries(TABLES).forEach(([key, cfg]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = cfg.label;
+    b.className = key === currentTable ? 'on' : '';
+    b.onclick = () => {
+      currentTable = key;
+      page = 1;
+      $('tableView').classList.remove('hide');
+      $('reportView').classList.add('hide');
+      buildTabs();
+      loadRows();
+    };
+    box.appendChild(b);
+  });
+  const r = document.createElement('button');
+  r.type = 'button';
+  r.textContent = '销售月报';
+  r.className = 'on';
+  r.onclick = () => {
+    $('tableView').classList.add('hide');
+    $('reportView').classList.remove('hide');
+    buildTabs();
+  };
+  box.appendChild(r);
+}
+
+function renderHead() {
+  const cfg = TABLES[currentTable];
+  $('grid').tHead.innerHTML = '<tr><th>ID</th>' + cfg.fields.map(f => '<th>' + esc(f.t) + '</th>').join('') + '<th>操作</th></tr>';
+}
+
+function renderRows(rows) {
+  const cfg = TABLES[currentTable];
+  const body = $('grid').tBodies[0];
+  body.innerHTML = rows.map(r => {
+    const cells = cfg.fields.map(f => {
+      let v = r[f.k];
+      if (f.type === 'bool') v = v ? '是' : '否';
+      return '<td class="' + (f.num ? 'num' : '') + '">' + esc(v) + '</td>';
+    }).join('');
+    return '<tr><td>' + esc(r.id) + '</td>' + cells +
+      '<td><button class="ghost" data-edit="' + r.id + '">编辑</button> ' +
+      '<button class="danger" data-del="' + r.id + '">删除</button></td></tr>';
+  }).join('');
+  body.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openForm(rows.find(x => x.id === Number(b.dataset.edit))));
+  body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => removeRow(Number(b.dataset.del)));
+}
+
+async function loadRows() {
+  if (!session) { showLogin(); return; }
+  const cfg = TABLES[currentTable];
+  renderHead();
+  const from = (page - 1) * PAGE_SIZE;
+  let q = cloud.database.from(currentTable).select('*', { count: 'exact' })
+    .order('id', { ascending: false }).range(from, from + PAGE_SIZE - 1);
+  const kw = $('search').value.trim();
+  if (kw) {
+    const parts = cfg.search.map(f => f + '.ilike.%' + kw.replace(/[%,"()]/g, ' ') + '%');
+    q = q.or(parts.join(','));
+  }
+  try {
+    const { data, error, count } = await q;
+    if (error) throw error;
+    total = count || 0;
+    renderRows(data || []);
+    $('rowInfo').textContent = '共 ' + total + ' 条';
+    $('pageInfo').textContent = '第 ' + page + ' 页 / 共 ' + Math.max(1, Math.ceil(total / PAGE_SIZE)) + ' 页';
+    $('prevBtn').disabled = page <= 1;
+    $('nextBtn').disabled = from + PAGE_SIZE >= total;
+  } catch (e) {
+    showErr('rowInfo', '读取失败：' + (e && e.message ? e.message : '表可能不存在'));
+  }
+}
+
+function openForm(row) {
+  const cfg = TABLES[currentTable];
+  editingId = row ? row.id : null;
+  $('modalTitle').textContent = row ? '编辑记录 #' + row.id : '新增记录 · ' + cfg.label;
+  showErr('formErr', '');
+  $('formGrid').innerHTML = cfg.fields.map(f => {
+    const v = row && row[f.k] !== null && row[f.k] !== undefined ? row[f.k] : '';
+    let input;
+    if (f.type === 'bool') {
+      input = '<select id="f_' + f.k + '"><option value="false"' + (!v ? ' selected' : '') + '>否</option><option value="true"' + (v ? ' selected' : '') + '>是</option></select>';
+    } else if (f.type === 'textarea') {
+      input = '<textarea id="f_' + f.k + '" style="min-height:70px">' + esc(v) + '</textarea>';
+    } else {
+      const type = f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text';
+      const step = f.type === 'number' ? ' step="0.01"' : '';
+      input = '<input id="f_' + f.k + '" type="' + type + '"' + step + ' value="' + esc(v) + '">';
+    }
+    return '<div class="' + (f.full ? 'full' : '') + '"><label for="f_' + f.k + '">' + esc(f.t) + '</label>' + input + '</div>';
+  }).join('');
+  $('modal').classList.remove('hide');
+}
+
+function closeForm() { $('modal').classList.add('hide'); editingId = null; }
+
+function formPayload() {
+  const cfg = TABLES[currentTable];
+  const out = {};
+  for (const f of cfg.fields) {
+    const el = $('f_' + f.k);
+    if (!el) continue;
+    let v = el.value;
+    if (f.required && !v) throw new Error('请填写' + f.t);
+    if (f.type === 'number') v = v === '' ? null : Number(v);
+    if (f.type === 'bool') v = v === 'true';
+    out[f.k] = v;
+  }
+  out.owner_name = ownerName(); // 显示快照，由前端写入；数据库不会自动填
+  return out;
+}
+
+async function saveForm() {
+  try {
+    const payload = formPayload();
+    let res;
+    if (editingId) {
+      res = await cloud.database.from(currentTable).update(payload).eq('id', editingId).select();
+    } else {
+      res = await cloud.database.from(currentTable).insert(payload).select();
+    }
+    if (res.error) throw res.error;
+    const affected = Array.isArray(res.data) ? res.data : [];
+    if (affected.length === 0) {
+      showErr('formErr', '没有写入成功：记录可能不存在或不属于当前账号');
+      return;
+    }
+    closeForm();
+    await loadRows();
+  } catch (e) { showErr('formErr', e && e.message ? e.message : '保存失败'); }
+}
+
+async function removeRow(id) {
+  if (!confirm('确认删除 ID ' + id + ' 这条记录？')) return;
+  try {
+    const { data, error } = await cloud.database.from(currentTable).delete().eq('id', id).select();
+    if (error) throw error;
+    if (!Array.isArray(data) || data.length === 0) {
+      alert('没有删除成功：记录不存在或不属于当前账号');
+      return;
+    }
+    await loadRows();
+  } catch (e) { alert('删除失败：' + (e && e.message ? e.message : '未知错误')); }
+}
+
+/* ---------- 批量导入 ---------- */
+async function batchImport() {
+  let rows;
+  try { rows = JSON.parse($('importJson').value); } catch (e) { $('importMsg').textContent = 'JSON 格式错误'; return; }
+  if (!Array.isArray(rows) || !rows.length) { $('importMsg').textContent = '数组为空'; return; }
+  const allowed = new Set(TABLES[currentTable].fields.map(f => f.k));
+  rows = rows.map(r => {
+    const o = {};
+    Object.keys(r).forEach(k => { if (allowed.has(k)) o[k] = r[k]; });
+    o.owner_name = ownerName();
+    return o;
+  });
+  let ok = 0;
+  const size = 100;
+  $('doImport').disabled = true;
+  try {
+    for (let i = 0; i < rows.length; i += size) {
+      const { error } = await cloud.database.from(currentTable).insert(rows.slice(i, i + size));
+      if (error) throw error;
+      ok += Math.min(size, rows.length - i);
+      $('importMsg').textContent = '已写入 ' + ok + ' / ' + rows.length + ' 条';
+    }
+    $('importMsg').textContent = '完成，共写入 ' + ok + ' 条';
+    await loadRows();
+  } catch (e) {
+    $('importMsg').textContent = '导入中断（已写入 ' + ok + ' 条）：' + (e && e.message ? e.message : '未知错误');
+  } finally { $('doImport').disabled = false; }
+}
+
+/* ---------- 销售月报 ---------- */
+async function loadReport() {
+  if (!session) { showLogin(); return; }
+  $('reportInfo').textContent = '读取中…';
+  const all = [];
+  const size = 1000;
+  try {
+    for (let from = 0; ; from += size) {
+      const { data, error } = await cloud.database.from('hc_sales')
+        .select('month,amount').range(from, from + size - 1);
+      if (error) throw error;
+      all.push(...(data || []));
+      if (!data || data.length < size) break;
+    }
+    const map = new Map();
+    all.forEach(r => {
+      const m = r.month || '未标注月份';
+      const cur = map.get(m) || { amount: 0, count: 0 };
+      cur.amount += Number(r.amount) || 0;
+      cur.count++;
+      map.set(m, cur);
+    });
+    const rows = [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    $('reportGrid').tBodies[0].innerHTML = rows.map(([m, v]) =>
+      '<tr><td>' + esc(m) + '</td><td class="num">¥' + v.amount.toFixed(2) + '</td><td class="num">' + v.count + '</td></tr>'
+    ).join('') || '<tr><td colspan="3">暂无数据</td></tr>';
+    $('reportInfo').textContent = '共 ' + all.length + ' 条销售记录';
+  } catch (e) {
+    $('reportInfo').textContent = '读取失败：' + (e && e.message ? e.message : '表可能不存在');
+  }
+}
+
+/* ---------- 事件绑定 ---------- */
+if (!configReady) {
+  $('configBanner').classList.remove('hide');
+} else if (typeof WorkBuddyCloud === 'undefined' || !WorkBuddyCloud.createWorkBuddyCloud) {
+  $('configBanner').classList.remove('hide');
+  $('configBanner').innerHTML = '<b>云服务 SDK 加载失败。</b> 请检查网络或 CDN 地址后刷新。';
+} else {
+  cloud = WorkBuddyCloud.createWorkBuddyCloud({
+    endpoint: PUBLIC_CONFIG.endpoint,
+    oauthRelayBaseUrl: PUBLIC_CONFIG.oauthRelayBaseUrl,
+    publishableKey: PUBLIC_CONFIG.publishableKey
+  });
+  buildTabs();
+  restoreAuth();
+}
+
+$('sendCode').onclick = sendPhoneCode;
+$('loginBtn').onclick = submitPhoneLogin;
+$('phone').oninput = () => showErr('phoneErr', '');
+$('wechatBtn').onclick = wechatLogin;
+$('logoutBtn').onclick = async () => {
+  try { await cloud.auth.signOut(); } catch (e) {}
+  session = null;
+  showLogin();
+};
+$('reloadBtn').onclick = () => loadRows();
+$('search').oninput = () => { page = 1; loadRows(); };
+$('prevBtn').onclick = () => { if (page > 1) { page--; loadRows(); } };
+$('nextBtn').onclick = () => { if (page * PAGE_SIZE < total) { page++; loadRows(); } };
+$('addBtn').onclick = () => openForm(null);
+$('cancelBtn').onclick = closeForm;
+$('saveBtn').onclick = saveForm;
+$('importBtn').onclick = () => $('importBox').classList.toggle('hide');
+$('doImport').onclick = batchImport;
+$('reportBtn').onclick = loadReport;
+</script>
+</body>
+</html>
